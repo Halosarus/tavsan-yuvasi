@@ -46,7 +46,9 @@ body {
 @keyframes kos { from { transform: scale(1.08, .9) } to { transform: translateY(-34px) rotate(5deg) } }
 #status-progress, #status-notice { display: none; }
 #status-progress { position: absolute; left: 20%; bottom: 12%; width: 60%; height: 16px; accent-color: #ff8a1c; }
-#yuva { position: absolute; right: 8px; top: 52px; padding: 8px 12px; border-radius: 10px; background: #fff4dce6; color: #4a2c20; font: 600 14px "Baloo 2", system-ui, sans-serif; text-decoration: none; }
+#yuva { position: absolute; right: 8px; top: 24%; padding: 8px 12px; border-radius: 10px; background: #fff4dce6; color: #4a2c20; font: 600 14px "Baloo 2", system-ui, sans-serif; text-decoration: none; }
+/* Yüklenirken üstteki oyun düğmeleri henüz yok, yazıyı kapatmasın */
+#status ~ #yuva { top: 8px; }
 @media (prefers-reduced-motion: reduce) { .tavsan, .tavsan svg, .yer i { animation: none } }
 
 #status-notice {
