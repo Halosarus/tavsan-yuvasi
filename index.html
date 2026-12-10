@@ -5,11 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#8fd3ee">
 <title>Tavşan Yuvası</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐰</text></svg>">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<!-- media="print": yazı tipi yavaşsa sayfa boş beklemesin -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" media="print" onload="this.media='all'">
 <style>
 :root {
-  --s: min(calc((100vw - 36px) / 8), calc((100dvh - 332px) / 8), 58px);
+  --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
+  --s: min(calc((100vw - 36px) / 8), calc((100dvh - 332px - var(--top) - var(--bottom)) / 8), 58px);
   --soil: #6b4430; --soil-deep: #4a2c20; --hole: #341d15; --cell: #432619;
   --cream: #fff4dc; --grass: #5fb43a; --grass-dark: #3f8f2b; --ink: #2d4a1e;
 }
@@ -25,7 +29,7 @@ button { font: inherit; color: inherit; border: 0; background: none; cursor: poi
 
 /* Çayır */
 header {
-  position: relative; height: 132px; flex: none; color: var(--ink);
+  position: relative; isolation: isolate; height: calc(132px + var(--top)); padding-top: var(--top); flex: none; color: var(--ink);
   background: radial-gradient(circle at 84% 30%, #fff6c9 0 20px, #fff6c955 21px 34px, transparent 35px),
     radial-gradient(60% 46px at 22% 100%, #9ed96f 98%, transparent), radial-gradient(70% 58px at 80% 100%, #86cb58 98%, transparent),
     linear-gradient(#8fd3ee, #d9f3e4);
@@ -36,20 +40,37 @@ header {
 #score { font-size: 50px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 3px 0 var(--grass-dark), 0 0 10px #3f8f2b66; font-variant-numeric: tabular-nums; }
 .tools { justify-self: end; display: flex; gap: 6px; }
 .tools button { width: 44px; height: 44px; border-radius: 50%; background: #ffffffb8; font-size: 20px; display: grid; place-items: center; }
+.turf, .carrots { pointer-events: none; }
 .turf { position: absolute; inset: auto 0 -9px; height: 26px; z-index: 1;
   background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='26'><path d='M0 9Q4 8 5 1Q8 7 11 8Q14 6 17 0Q18 7 22 9Q27 7 28 3Q31 8 35 8Q38 6 41 1Q42 8 48 9V18Q42 26 36 18Q30 24 24 18Q18 27 12 18Q6 23 0 18Z' fill='%235fb43a'/></svg>") repeat-x; }
 .herd { position: absolute; inset: auto 0 12px; max-width: 560px; margin: auto; display: flex; justify-content: space-between; padding: 0 14px; }
-.herd svg { width: 44px; height: 44px; animation: hop 3.4s infinite; }
-.herd svg:nth-child(2) { width: 34px; height: 34px; align-self: end; animation-delay: -1.3s; }
-.herd svg:nth-child(3) { width: 38px; height: 38px; align-self: end; animation-delay: -2.2s; }
-.herd.joy svg { animation: hop .4s 4; }
+.herd button { width: 44px; height: 44px; padding: 0; display: grid; place-items: end center; clip-path: inset(-90px -30px 0); }
+.herd .bn { width: 44px; height: 44px; animation: hop 3.4s infinite; }
+.herd button:nth-child(2) .bn { width: 36px; height: 36px; animation-delay: -1.3s; }
+.herd button:nth-child(3) .bn { width: 38px; height: 38px; animation-delay: -2.2s; }
+.herd.joy .bn { animation: hop .4s 4; }
 @keyframes hop { 0%, 82%, 100% { transform: none } 86% { transform: scale(1.1, .88) } 92% { transform: translateY(-16px) scale(.95, 1.07) } }
 .carrots { position: absolute; inset: 100% 0 auto; max-width: 620px; margin: auto; display: flex; justify-content: space-around; }
 .carrots svg { width: 20px; height: 34px; }
 .carrots svg:nth-child(even) { height: 26px; }
 
+/* Çayır sürprizleri */
+header::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity: 0; transition: opacity 1.2s; background:
+  radial-gradient(circle at 84% 30%, #fdf6d8 0 20px, #fdf6d82e 21px 34px, transparent 35px),
+  radial-gradient(60% 46px at 22% 100%, #2f5f45 98%, transparent), radial-gradient(70% 58px at 80% 100%, #27523d 98%, transparent),
+  radial-gradient(circle at 12px 6px, #fff 1px, transparent 2px) 0 0 / 74px 46px, radial-gradient(circle at 100px 8px, #ffe9a8 1.5px, transparent 2.5px) 0 0 / 118px 62px,
+  linear-gradient(#141a42, #3d4480); }
+.night header::before { opacity: 1; }
+.night .best { color: var(--cream); }
+.rain { position: fixed; top: 0; z-index: 9; pointer-events: none; }
+.rain svg { display: block; width: 26px; height: 44px; }
+.balloon { position: absolute; left: 7px; bottom: 34px; width: 30px; height: 46px; }
+.peek { width: var(--s); height: var(--s); overflow: hidden; border-radius: 22%; background: #170b07; }
+.peek .bn { width: 100%; height: 100%; animation: peek 1.5s both; }
+@keyframes peek { 0%, 100% { transform: translateY(110%) } 22%, 78% { transform: translateY(8%) } 40% { transform: translateY(8%) rotate(-9deg) } 60% { transform: translateY(8%) rotate(9deg) } }
+
 /* Yuva */
-main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 38px 0 max(8px, env(safe-area-inset-bottom)); min-height: 0; }
+main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 38px 0 calc(8px + var(--bottom)); min-height: 0; }
 #board { position: relative; display: grid; grid-template: repeat(8, var(--s)) / repeat(8, var(--s)); padding: 6px; border-radius: 20px;
   background: var(--hole); box-shadow: 0 0 0 4px #85573d, inset 0 5px 12px #0008; touch-action: none; }
 #board > .cell { margin: 1px; }
@@ -61,10 +82,10 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
   radial-gradient(ellipse 32% 26% at 50% 72%, #000 96%, #0000), radial-gradient(circle at 18% 42%, #000 11%, #0000 13%),
   radial-gradient(circle at 50% 22%, #000 11%, #0000 13%), radial-gradient(circle at 82% 42%, #000 11%, #0000 13%); }
 .c0 { --c: #ff8b3d } .c1 { --c: #6cc24a } .c2 { --c: #f2628f } .c3 { --c: #a487f0 } .c4 { --c: #45b3e6 } .c5 { --c: #f7c637 }
-.bn { display: block; overflow: visible; --fur: #fff; --ear: #ffb3c4; filter: drop-shadow(0 1px 1px #0005); }
+.bn { display: block; overflow: visible; --fur: #fff; --ear: #ffb3c4; --eye: #3a2230; --glint: #fff; --line: #3a2230; filter: drop-shadow(0 1px 1px #0005); }
 .blk .bn { position: absolute; width: 84%; height: 84%; }
 .blk .bn.l2 { width: 108%; height: 108%; bottom: 2%; z-index: 1; }
-.bn.l2 { --fur: #c98a55; --ear: #ffd9b8; }
+.bn.l2 { --fur: #35303f; --ear: #f08aa6; --eye: #fff; --glint: #35303f; --line: #fff; filter: drop-shadow(0 0 1px #fffc); }
 #board > .cell.ghost { background: color-mix(in srgb, var(--c) 55%, var(--cell)); box-shadow: none; }
 #board > .will { filter: brightness(1.25) saturate(1.1); box-shadow: 0 0 0 2px #fff9, inset 0 3px 0 #fff9; }
 #board > .love { z-index: 2; animation: love .45s infinite alternate; }
@@ -108,15 +129,15 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Yan çevrilmiş telefon: parçalar tahtanın yanında */
 @media (orientation: landscape) and (max-height: 520px) {
-  :root { --s: calc((100dvh - 96px) / 8); }
-  header { height: 56px; }
+  :root { --s: calc((100dvh - 96px - var(--top) - var(--bottom)) / 8); }
+  header { height: calc(56px + var(--top)); }
   .bar { padding: 5px 16px; }
   #score { font-size: 40px; }
   .herd, .carrots { display: none; }
   main { display: grid; grid-template-columns: auto 330px; gap: 0 24px; place-content: center; padding: 14px 8px 4px; }
   #board { grid-row: 1 / 3; }
 }
-@media (prefers-reduced-motion: reduce) { .herd svg, .love, .king, .grow { animation: none !important } .flee, .slide, .king { display: none } }
+@media (prefers-reduced-motion: reduce) { .herd .bn, .love, .king, .grow { animation: none !important } .flee, .slide, .king { display: none } }
 </style>
 </head>
 <body>
@@ -124,9 +145,9 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   <symbol id="bunny" viewBox="0 0 40 40" overflow="visible">
     <g fill="var(--fur)"><ellipse cx="13.5" cy="10" rx="4.6" ry="11" transform="rotate(-9 13.5 10)"/><ellipse cx="26.5" cy="10" rx="4.6" ry="11" transform="rotate(9 26.5 10)"/><ellipse cx="20" cy="26.5" rx="14.5" ry="12"/></g>
     <g fill="var(--ear)"><ellipse cx="13.5" cy="10.5" rx="2.1" ry="7.5" transform="rotate(-9 13.5 10)"/><ellipse cx="26.5" cy="10.5" rx="2.1" ry="7.5" transform="rotate(9 26.5 10)"/><circle cx="10.5" cy="29.5" r="2.7"/><circle cx="29.5" cy="29.5" r="2.7"/></g>
-    <g fill="#3a2230"><circle cx="14" cy="25" r="2.3"/><circle cx="26" cy="25" r="2.3"/></g>
-    <g fill="#fff"><circle cx="14.8" cy="24.2" r=".8"/><circle cx="26.8" cy="24.2" r=".8"/></g>
-    <path d="M18.2 28h3.6L20 30z" fill="#e8577e"/><path d="M16.8 31.2q1.6 1.9 3.2 0q1.6 1.9 3.2 0" fill="none" stroke="#3a2230" stroke-width="1.1" stroke-linecap="round"/>
+    <g fill="var(--eye)"><circle cx="14" cy="25" r="2.3"/><circle cx="26" cy="25" r="2.3"/></g>
+    <g fill="var(--glint)"><circle cx="14.8" cy="24.2" r=".8"/><circle cx="26.8" cy="24.2" r=".8"/></g>
+    <path d="M18.2 28h3.6L20 30z" fill="#e8577e"/><path d="M16.8 31.2q1.6 1.9 3.2 0q1.6 1.9 3.2 0" fill="none" stroke="var(--line)" stroke-width="1.1" stroke-linecap="round"/>
   </symbol>
   <symbol id="crown" viewBox="0 0 40 40" overflow="visible"><path d="M10 17L8 5l7 5 5-8 5 8 7-5-2 12q-10-3-20 0z" fill="#ffd23e" stroke="#d98a12" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20" cy="11.5" r="1.8" fill="#f2628f"/></symbol>
   <symbol id="carrot" viewBox="0 0 20 34" preserveAspectRatio="xMidYMin"><path d="M3 4Q10-2 17 4Q17 18 10 34Q3 18 3 4Z" fill="#ff8b3d"/><path d="M5 10h5M11 16h4M7 21h4" stroke="#d9661a" stroke-width="1.5" stroke-linecap="round"/></symbol>
@@ -138,7 +159,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
     <div id="score" aria-label="Skor"></div>
     <div class="tools"><button id="mute"></button><button id="restart" aria-label="Yeniden başla">↻</button></div>
   </div>
-  <div class="herd" aria-hidden="true"></div>
+  <div class="herd"></div>
   <div class="turf"></div>
   <div class="carrots" aria-hidden="true"></div>
 </header>
@@ -186,7 +207,8 @@ function sound(notes, gap = .07) {
 
 boardEl.innerHTML = '<div class="cell"></div>'.repeat(N * N);
 const cellEls = [...boardEl.children];
-document.querySelector(".herd").innerHTML = bunny(1) + bunny(2) + bunny(1) + bunny(2);
+const herd = document.querySelector(".herd");
+herd.innerHTML = [1, 2, 1, 2].map((level, i) => `<button aria-label="${i + 1}. tavşan, sürpriz için dokun">${bunny(level)}</button>`).join("");
 document.querySelector(".carrots").innerHTML = '<svg><use href="#carrot"/></svg>'.repeat(6);
 document.querySelector(".legend").innerHTML = `${bunny(1)}+${bunny(1)}=${bunny(2)}<span>&nbsp;</span>${bunny(2)}+${bunny(2)}=${bunny(3)} 3×3 temizler`;
 
@@ -253,7 +275,6 @@ function play(i, r, c) {
     : e.lines > 1 ? ["Hoppala!", "Süper zıplayış!", "Efsane!"][Math.min(e.lines - 2, 2)] : e.lines ? "Hop!" : e.merges.length ? "Büyüdü!" : "";
   if (msg) {
     fx("say", Math.min(Math.max(row(e.at), 1), 6) * N, `${msg}<small>+${e.gained}</small>`);
-    const herd = document.querySelector(".herd");
     herd.classList.add("joy"); setTimeout(() => herd.classList.remove("joy"), 1600);
   }
   sound(e.king ? [392, 523, 659, 784, 1047] : e.lines ? [523, 659, 784].map(f => f * 2 ** (Math.min(state.combo - 1, 8) / 12)) : e.merges.length ? [440, 660] : [300]);
@@ -329,6 +350,52 @@ trayEl.addEventListener("keydown", ev => {
 });
 trayEl.addEventListener("focusout", () => { if (key) { key = null; drawBoard(); } });
 
+// Çayırdaki her tavşanın ayrı bir sürprizi var; oyunun gidişini etkilemez.
+const surprises = [
+  ["Havuç yağıyor!", () => {
+    sound([784, 659, 523, 440, 392], .12);
+    return Promise.all(Array.from({ length: 28 }, () => {
+      const el = document.createElement("div");
+      el.className = "rain"; el.style.left = rand(96) + "vw";
+      el.innerHTML = '<svg><use href="#carrot"/></svg>';
+      document.body.append(el);
+      return el.animate([{ transform: "translateY(-60px)" }, { transform: `translateY(105vh) rotate(${rand(720) - 360}deg)` }],
+        { duration: 1400 + rand(1200), delay: rand(900), fill: "backwards", easing: "ease-in" }).finished.then(() => el.remove());
+    }));
+  }],
+  ["Tünel kazdı, yuvadan çıktı!", async btn => {
+    const svg = btn.firstElementChild, free = state.board.flatMap((b, k) => b ? [] : [k]);
+    sound([330, 262, 208]);
+    const dig = svg.animate([{ transform: "none" }, { transform: "translateY(-30%)", offset: .35 }, { transform: "translateY(130%)" }], { duration: 450, fill: "forwards" });
+    await dig.finished;
+    fx("peek", free[rand(free.length)], bunny(2));
+    sound([523, 784]);
+    await new Promise(done => setTimeout(done, 1500));
+    dig.cancel();
+    await svg.animate([{ transform: "translateY(130%)" }, { transform: "translateY(-30%)" }, { transform: "none" }], 400).finished;
+  }],
+  ["Balonla uçuyor!", async btn => {
+    btn.insertAdjacentHTML("beforeend", '<svg class="balloon" viewBox="0 0 30 46" aria-hidden="true"><path d="M15 29v17" stroke="#fff" stroke-width="1.5"/><ellipse cx="15" cy="15" rx="13" ry="15" fill="#f2628f"/><ellipse cx="10" cy="9" rx="3" ry="4.5" fill="#ffffffa0"/></svg>');
+    sound([392, 494, 587, 698, 880], .12);
+    await btn.animate(["none", "translate(14px, -55px) rotate(5deg)", "translate(-8px, -170px) rotate(-5deg)", "translate(10px, -170px) rotate(4deg)", "translate(-12px, -55px) rotate(-5deg)", "none"]
+      .map(transform => ({ transform })), { duration: 5000, easing: "ease-in-out" }).finished;
+    btn.lastElementChild.remove();
+    sound([1200]);
+  }],
+  ["Gündüz geceye, gece gündüze döndü!", () => sound(document.body.classList.toggle("night") ? [523, 392, 330] : [330, 392, 523], .14)]
+];
+herd.addEventListener("click", async ev => {
+  const btn = ev.target.closest("button");
+  if (!btn || btn.dataset.busy) return;
+  const i = [...herd.children].indexOf(btn), [text, run] = surprises[i];
+  $("live").textContent = text;
+  // Hareket azaltma açıksa yalnızca gece/gündüz çalışır.
+  if (i < 3 && matchMedia("(prefers-reduced-motion: reduce)").matches) return sound([523, 659]);
+  btn.dataset.busy = 1;
+  await run(btn);
+  delete btn.dataset.busy;
+});
+
 $("mute").onclick = () => { muted = !muted; store.set("sessiz", muted); drawMute(); };
 $("restart").onclick = () => { if (!held && !document.body.classList.contains("over") && (!state.score || confirm("Bu oyunu bırakıp yeniden başlayalım mı?"))) restart(); };
 $("end").addEventListener("close", restart);
@@ -336,6 +403,8 @@ $("end").addEventListener("close", restart);
 draw();
 drawMute();
 checkEnd();
+// Yerelde geliştirirken eski kopya göstermesin diye yalnızca yayında.
+if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js");
 </script>
 </body>
 </html>
