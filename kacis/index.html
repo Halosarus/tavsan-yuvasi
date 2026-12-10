@@ -13,7 +13,7 @@ html, body, #canvas {
 
 body {
 	color: white;
-	background-color: #e6cfd2;
+	background-color: #bfe4ff;
 	overflow: hidden;
 	touch-action: none;
 }
@@ -26,16 +26,16 @@ body {
 	outline: none;
 }
 
-/* Varış ekranı: Tavşan Yuvası'ndaki tünelin ucundaki gün batımıyla başlar */
+/* Varış ekranı: Tavşan Yuvası'ndaki tünelin ucundaki gökyüzüyle başlar */
 #status {
 	position: absolute; inset: 0; overflow: hidden; text-align: center; transition: opacity .7s;
-	background: linear-gradient(#b9b8e2, #e6cfd2 45%, #ffd9a0);
+	background: linear-gradient(#3f95f2, #bfe4ff 62%);
 	font: 600 20px/1.25 "Baloo 2", ui-rounded, system-ui, sans-serif; color: #4a2c20;
 }
 #status.bye { opacity: 0; pointer-events: none; }
-#status > p { position: relative; margin: 12vh 16px 0; }
-#status > p b { display: block; font-size: 38px; line-height: 1.1; color: #e2661b; }
-.yer { position: absolute; inset: 62% 0 0; background: #bd8c5e; border-top: 14px solid #6ea84d; }
+#status > p { position: relative; margin: 12vh 16px 0; color: #fff; text-shadow: 0 1px 4px #1d4f8ecc; }
+#status > p b { display: block; font-size: 38px; line-height: 1.1; color: #ffe07a; text-shadow: 0 3px 0 #8a3c12; }
+.yer { position: absolute; inset: 62% 0 0; background: #c08a5c; border-top: 14px solid #62bb3f; }
 .yer i { position: absolute; top: 34%; left: 0; width: 200%; height: 8px; background: repeating-linear-gradient(90deg, #f3e3c6 0 46px, transparent 46px 92px); animation: kay .45s linear infinite; }
 @keyframes kay { to { transform: translateX(-92px) } }
 .delik { position: absolute; left: 50%; top: 62%; width: 150px; height: 40px; margin: -8px -75px; border-radius: 50%; background: #341d15; animation: delik 1.3s .9s both ease-in; }
@@ -106,7 +106,7 @@ if (puan > 0) {
 		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":531704,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":2268996,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
