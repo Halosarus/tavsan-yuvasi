@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#8fd3ee">
+<title>Tavşan Yuvası</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐰</text></svg>">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap">
+<style>
+:root {
+  --s: min(calc((100vw - 36px) / 8), calc((100dvh - 332px) / 8), 58px);
+  --soil: #6b4430; --soil-deep: #4a2c20; --hole: #341d15; --cell: #432619;
+  --cream: #fff4dc; --grass: #5fb43a; --grass-dark: #3f8f2b; --ink: #2d4a1e;
+}
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; touch-action: manipulation; }
+body {
+  font: 600 16px/1.2 "Baloo 2", ui-rounded, "Nunito", system-ui, sans-serif; color: var(--cream);
+  background: linear-gradient(var(--soil), var(--soil-deep)); user-select: none; -webkit-user-select: none;
+  display: flex; flex-direction: column; -webkit-tap-highlight-color: transparent;
+}
+button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 2px; border-radius: 12px; }
+
+/* Çayır */
+header {
+  position: relative; height: 132px; flex: none; color: var(--ink);
+  background: radial-gradient(circle at 84% 30%, #fff6c9 0 20px, #fff6c955 21px 34px, transparent 35px),
+    radial-gradient(60% 46px at 22% 100%, #9ed96f 98%, transparent), radial-gradient(70% 58px at 80% 100%, #86cb58 98%, transparent),
+    linear-gradient(#8fd3ee, #d9f3e4);
+}
+.bar { max-width: 500px; margin: auto; padding: 10px 16px; display: grid; grid-template-columns: 1fr auto 1fr; align-items: start; }
+.best { display: flex; align-items: center; gap: 4px; font-size: 18px; height: 44px; }
+.best svg { width: 24px; height: 24px; }
+#score { font-size: 50px; font-weight: 800; line-height: 1; color: #fff; text-shadow: 0 3px 0 var(--grass-dark), 0 0 10px #3f8f2b66; font-variant-numeric: tabular-nums; }
+.tools { justify-self: end; display: flex; gap: 6px; }
+.tools button { width: 44px; height: 44px; border-radius: 50%; background: #ffffffb8; font-size: 20px; display: grid; place-items: center; }
+.turf { position: absolute; inset: auto 0 -9px; height: 26px; z-index: 1;
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='48' height='26'><path d='M0 9Q4 8 5 1Q8 7 11 8Q14 6 17 0Q18 7 22 9Q27 7 28 3Q31 8 35 8Q38 6 41 1Q42 8 48 9V18Q42 26 36 18Q30 24 24 18Q18 27 12 18Q6 23 0 18Z' fill='%235fb43a'/></svg>") repeat-x; }
+.herd { position: absolute; inset: auto 0 12px; max-width: 560px; margin: auto; display: flex; justify-content: space-between; padding: 0 14px; }
+.herd svg { width: 44px; height: 44px; animation: hop 3.4s infinite; }
+.herd svg:nth-child(2) { width: 34px; height: 34px; align-self: end; animation-delay: -1.3s; }
+.herd svg:nth-child(3) { width: 38px; height: 38px; align-self: end; animation-delay: -2.2s; }
+.herd.joy svg { animation: hop .4s 4; }
+@keyframes hop { 0%, 82%, 100% { transform: none } 86% { transform: scale(1.1, .88) } 92% { transform: translateY(-16px) scale(.95, 1.07) } }
+.carrots { position: absolute; inset: 100% 0 auto; max-width: 620px; margin: auto; display: flex; justify-content: space-around; }
+.carrots svg { width: 20px; height: 34px; }
+.carrots svg:nth-child(even) { height: 26px; }
+
+/* Yuva */
+main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 38px 0 max(8px, env(safe-area-inset-bottom)); min-height: 0; }
+#board { position: relative; display: grid; grid-template: repeat(8, var(--s)) / repeat(8, var(--s)); padding: 6px; border-radius: 20px;
+  background: var(--hole); box-shadow: 0 0 0 4px #85573d, inset 0 5px 12px #0008; touch-action: none; }
+#board > .cell { margin: 1px; }
+.cell { border-radius: 22%; background: var(--cell); }
+.blk { position: relative; border-radius: 22%; background: var(--c); display: grid; place-items: center;
+  box-shadow: inset 0 3px 0 #ffffff70, inset 0 -4px 0 #00000030; }
+/* Tavşansız bloklarda pati izi */
+.blk:not(:has(svg))::after { content: ""; width: 52%; height: 52%; opacity: .2; background:
+  radial-gradient(ellipse 32% 26% at 50% 72%, #000 96%, #0000), radial-gradient(circle at 18% 42%, #000 11%, #0000 13%),
+  radial-gradient(circle at 50% 22%, #000 11%, #0000 13%), radial-gradient(circle at 82% 42%, #000 11%, #0000 13%); }
+.c0 { --c: #ff8b3d } .c1 { --c: #6cc24a } .c2 { --c: #f2628f } .c3 { --c: #a487f0 } .c4 { --c: #45b3e6 } .c5 { --c: #f7c637 }
+.bn { display: block; overflow: visible; --fur: #fff; --ear: #ffb3c4; filter: drop-shadow(0 1px 1px #0005); }
+.blk .bn { position: absolute; width: 84%; height: 84%; }
+.blk .bn.l2 { width: 108%; height: 108%; bottom: 2%; z-index: 1; }
+.bn.l2 { --fur: #c98a55; --ear: #ffd9b8; }
+#board > .cell.ghost { background: color-mix(in srgb, var(--c) 55%, var(--cell)); box-shadow: none; }
+#board > .will { filter: brightness(1.25) saturate(1.1); box-shadow: 0 0 0 2px #fff9, inset 0 3px 0 #fff9; }
+#board > .love { z-index: 2; animation: love .45s infinite alternate; }
+@keyframes love { to { transform: scale(1.14); box-shadow: 0 0 0 3px #fff, 0 0 14px #ffb3c4; } }
+.over #board > .blk { filter: grayscale(.8) brightness(.75); transition: filter .6s; }
+
+#tray { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, calc(var(--s) * 8 + 12px)); height: 118px; }
+#tray button { display: grid; place-items: center; touch-action: none; cursor: grab; --s: 22px; }
+#tray .held .piece { opacity: 0; }
+#tray .stuck .piece { opacity: .4; }
+.piece { display: grid; grid-auto-rows: var(--s); grid-auto-columns: var(--s); }
+.piece .blk { margin: 1px; }
+#drag { position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none; filter: drop-shadow(0 8px 6px #0006); }
+.legend { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 14px; color: #f3d9b4; }
+.legend svg { width: 26px; height: 26px; }
+
+/* Efektler */
+.fx { position: absolute; pointer-events: none; z-index: 5; }
+.pop { width: var(--s); height: var(--s); padding: 1px; animation: pop .45s var(--d) both cubic-bezier(.5, -.4, .8, .6); }
+.pop .blk { height: 100%; }
+@keyframes pop { 30% { transform: scale(1.12); filter: brightness(1.5) } to { transform: scale(0) rotate(25deg) } }
+.flee { width: var(--s); height: var(--s); z-index: 6; animation: flee 1s var(--d) both ease-in; }
+@keyframes flee { 20% { transform: translate(0, 8%) scale(1.25, .85) } 45% { transform: translate(calc(var(--x) * .5), -130%) scale(1.2); opacity: 1 } to { transform: translate(var(--x), -60%) scale(1.1); opacity: 0 } }
+.slide { width: var(--s); height: var(--s); animation: slide .25s both ease-in; }
+@keyframes slide { to { transform: translate(var(--x), var(--y)) scale(.7); } }
+.grow { animation: grow .4s .12s backwards; }
+@keyframes grow { from { transform: scale(.4) } 60% { transform: scale(1.4) } }
+.king { width: calc(var(--s) * 3); height: calc(var(--s) * 3); z-index: 7; animation: king 1.2s both; }
+@keyframes king { 0% { transform: scale(.1) } 25% { transform: translateY(-25%) scale(1.15, 1.2) } 42% { transform: scale(1.25, .8) } 55%, 75% { transform: none; opacity: 1 } to { transform: translateY(-40%); opacity: 0 } }
+.say { left: 0; right: 0; z-index: 8; text-align: center; font-size: 34px; line-height: 1.05; font-weight: 800; color: #fff; animation: say 1.3s both;
+  text-shadow: 0 3px 0 #8a3c12, 0 0 14px #000a; }
+.say small { display: block; font-size: 24px; color: #ffe07a; }
+@keyframes say { 0% { transform: scale(.4); opacity: 0 } 18% { transform: scale(1.12); opacity: 1 } 28%, 70% { transform: none; opacity: 1 } to { transform: translateY(-36px); opacity: 0 } }
+
+dialog { margin: auto; border: 0; border-radius: 28px; padding: 0 30px 26px; width: min(320px, 88vw); text-align: center; background: var(--cream); color: #4a2c20; overflow: visible; }
+dialog::backdrop { background: #24120cb0; }
+dialog > svg { width: 120px; height: 120px; margin: -62px auto 0; }
+dialog h1 { font-size: 30px; font-weight: 800; }
+dialog output { display: block; font-size: 58px; font-weight: 800; line-height: 1.1; color: #e2661b; }
+dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18px; background: var(--grass-dark); color: #fff; font-size: 20px; font-weight: 800; box-shadow: 0 4px 0 #2b6a1c; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+/* Yan çevrilmiş telefon: parçalar tahtanın yanında */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root { --s: calc((100dvh - 96px) / 8); }
+  header { height: 56px; }
+  .bar { padding: 5px 16px; }
+  #score { font-size: 40px; }
+  .herd, .carrots { display: none; }
+  main { display: grid; grid-template-columns: auto 330px; gap: 0 24px; place-content: center; padding: 14px 8px 4px; }
+  #board { grid-row: 1 / 3; }
+}
+@media (prefers-reduced-motion: reduce) { .herd svg, .love, .king, .grow { animation: none !important } .flee, .slide, .king { display: none } }
+</style>
+</head>
+<body>
+<svg style="display:none">
+  <symbol id="bunny" viewBox="0 0 40 40" overflow="visible">
+    <g fill="var(--fur)"><ellipse cx="13.5" cy="10" rx="4.6" ry="11" transform="rotate(-9 13.5 10)"/><ellipse cx="26.5" cy="10" rx="4.6" ry="11" transform="rotate(9 26.5 10)"/><ellipse cx="20" cy="26.5" rx="14.5" ry="12"/></g>
+    <g fill="var(--ear)"><ellipse cx="13.5" cy="10.5" rx="2.1" ry="7.5" transform="rotate(-9 13.5 10)"/><ellipse cx="26.5" cy="10.5" rx="2.1" ry="7.5" transform="rotate(9 26.5 10)"/><circle cx="10.5" cy="29.5" r="2.7"/><circle cx="29.5" cy="29.5" r="2.7"/></g>
+    <g fill="#3a2230"><circle cx="14" cy="25" r="2.3"/><circle cx="26" cy="25" r="2.3"/></g>
+    <g fill="#fff"><circle cx="14.8" cy="24.2" r=".8"/><circle cx="26.8" cy="24.2" r=".8"/></g>
+    <path d="M18.2 28h3.6L20 30z" fill="#e8577e"/><path d="M16.8 31.2q1.6 1.9 3.2 0q1.6 1.9 3.2 0" fill="none" stroke="#3a2230" stroke-width="1.1" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="crown" viewBox="0 0 40 40" overflow="visible"><path d="M10 17L8 5l7 5 5-8 5 8 7-5-2 12q-10-3-20 0z" fill="#ffd23e" stroke="#d98a12" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20" cy="11.5" r="1.8" fill="#f2628f"/></symbol>
+  <symbol id="carrot" viewBox="0 0 20 34" preserveAspectRatio="xMidYMin"><path d="M3 4Q10-2 17 4Q17 18 10 34Q3 18 3 4Z" fill="#ff8b3d"/><path d="M5 10h5M11 16h4M7 21h4" stroke="#d9661a" stroke-width="1.5" stroke-linecap="round"/></symbol>
+</svg>
+
+<header>
+  <div class="bar">
+    <div class="best"><svg aria-hidden="true"><use href="#crown"/></svg><span class="sr">En iyi skor</span><span id="best"></span></div>
+    <div id="score" aria-label="Skor"></div>
+    <div class="tools"><button id="mute"></button><button id="restart" aria-label="Yeniden başla">↻</button></div>
+  </div>
+  <div class="herd" aria-hidden="true"></div>
+  <div class="turf"></div>
+  <div class="carrots" aria-hidden="true"></div>
+</header>
+<main>
+  <div id="board" role="img" aria-label="8'e 8 oyun tahtası"></div>
+  <div id="tray"></div>
+  <p class="legend" aria-label="İki yavru yan yana gelince büyük tavşan, iki büyük yan yana gelince Kral olur ve etrafını temizler"></p>
+</main>
+<p id="live" class="sr" aria-live="polite"></p>
+<dialog id="end" aria-labelledby="endTitle">
+  <svg class="bn l1" aria-hidden="true"><use href="#bunny"/></svg>
+  <h1 id="endTitle"></h1><output id="endScore"></output><p id="endBest"></p>
+  <form method="dialog"><button>Tekrar oyna</button></form>
+</dialog>
+
+<script src="game.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const boardEl = $("board"), trayEl = $("tray");
+const bunny = (level, cls = "") => `<svg class="bn l${level} ${cls}" viewBox="0 0 40 40" aria-hidden="true"><use href="#bunny"/>${level === KING ? '<use href="#crown" width="40" height="40" transform="translate(7 4.5) scale(.65)"/>' : ""}</svg>`;
+const block = b => `<div class="blk c${b.color}">${b.bunny ? bunny(b.bunny) : ""}</div>`;
+const pieceHTML = p => `<div class="piece">${p.cells.map(([r, c], i) =>
+  `<div class="blk c${p.color}" style="grid-area:${r + 1}/${c + 1}">${i === p.bunny ? bunny(1) : ""}</div>`).join("")}</div>`;
+
+// Gizli pencerede depolama hata verebilir; oyun kayıtsız da çalışır.
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }
+};
+let state = store.get("oyun"), best = store.get("rekor") || 0, muted = store.get("sessiz") || false, held = null;
+if (state?.board?.length !== N * N || state.tray?.length !== 3) state = newGame();
+
+let audio;
+function sound(notes, gap = .07) {
+  if (muted) return;
+  audio ??= new AudioContext();
+  audio.resume();
+  notes.forEach((f, i) => {
+    const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * gap;
+    o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.15, t + .1);
+    g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .2);
+    o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .21);
+  });
+}
+
+boardEl.innerHTML = '<div class="cell"></div>'.repeat(N * N);
+const cellEls = [...boardEl.children];
+document.querySelector(".herd").innerHTML = bunny(1) + bunny(2) + bunny(1) + bunny(2);
+document.querySelector(".carrots").innerHTML = '<svg><use href="#carrot"/></svg>'.repeat(6);
+document.querySelector(".legend").innerHTML = `${bunny(1)}+${bunny(1)}=${bunny(2)}<span>&nbsp;</span>${bunny(2)}+${bunny(2)}=${bunny(3)} 3×3 temizler`;
+
+function drawBoard() {
+  cellEls.forEach((el, k) => {
+    const b = state.board[k];
+    el.className = b ? `cell blk c${b.color}` : "cell";
+    el.innerHTML = b?.bunny ? bunny(b.bunny) : "";
+  });
+}
+function draw() {
+  drawBoard();
+  trayEl.innerHTML = state.tray.map((p, i) => p
+    ? `<button data-i="${i}" class="${spots(state.board, p).length ? "" : "stuck"}" aria-label="Parça ${i + 1}, ${p.cells.length} blok. Enter ile al, oklarla taşı">${pieceHTML(p)}</button>` : "<span></span>").join("");
+  $("score").textContent = state.score;
+  $("best").textContent = best;
+}
+function drawMute() {
+  $("mute").textContent = muted ? "🔇" : "🔊";
+  $("mute").setAttribute("aria-label", muted ? "Sesi aç" : "Sesi kapat");
+}
+
+// Hamle kopya üzerinde oynanır; önizleme gerçek sonuçla hep aynıdır.
+function preview(i, r, c) {
+  drawBoard();
+  const piece = state.tray[i], e = place(structuredClone(state), i, r, c);
+  if (!e) return;
+  e.placed.forEach(k => {
+    cellEls[k].className = `cell blk ghost c${piece.color}`;
+    cellEls[k].innerHTML = k === e.at ? bunny(1) : "";
+  });
+  e.cleared.forEach(x => cellEls[x.k].classList.add("will"));
+  if (e.merges.length) [e.at, ...e.merges.map(m => m.from)].forEach(k => cellEls[k].classList.add("love"));
+}
+
+function fx(cls, k, html, vars = "") {
+  const el = document.createElement("div"), to = cellEls[k];
+  el.className = "fx " + cls;
+  el.style.cssText = (cls === "say" ? "" : `left:${to.offsetLeft - 1}px;`) + `top:${to.offsetTop - 1}px;${vars}`;
+  el.innerHTML = html;
+  boardEl.append(el);
+  setTimeout(() => el.remove(), 1600);
+}
+
+function play(i, r, c) {
+  const e = place(state, i, r, c);
+  if (!e) return false;
+  best = Math.max(best, state.score);
+  store.set("oyun", state); store.set("rekor", best);
+  draw();
+
+  const row = k => Math.floor(k / N), col = k => k % N;
+  for (const m of e.merges)
+    fx("slide", m.from, bunny(m.level - 1), `--x:${(col(m.to) - col(m.from)) * 100}%;--y:${(row(m.to) - row(m.from)) * 100}%`);
+  if (e.merges.length) cellEls[e.at].firstElementChild?.classList.add("grow");
+  for (const x of e.cleared) {
+    const d = `--d:${Math.hypot(row(x.k) - row(e.at), col(x.k) - col(e.at)) * 35}ms`;
+    fx("pop", x.k, block({ ...x, bunny: 0 }), d);
+    if (x.bunny && x.bunny < KING) fx("flee", x.k, bunny(x.bunny), `${d};--x:${col(x.k) < 4 ? -140 : 140}%`);
+  }
+  if (e.king) fx("king", Math.min(Math.max(row(e.at) - 1, 0), 5) * N + Math.min(Math.max(col(e.at) - 1, 0), 5), bunny(KING));
+
+  const msg = e.allClear ? "Tertemiz yuva!" : e.king ? "Kral Tavşan!" : state.combo > 1 && e.lines ? `Kombo ×${state.combo}`
+    : e.lines > 1 ? ["Hoppala!", "Süper zıplayış!", "Efsane!"][Math.min(e.lines - 2, 2)] : e.lines ? "Hop!" : e.merges.length ? "Büyüdü!" : "";
+  if (msg) {
+    fx("say", Math.min(Math.max(row(e.at), 1), 6) * N, `${msg}<small>+${e.gained}</small>`);
+    const herd = document.querySelector(".herd");
+    herd.classList.add("joy"); setTimeout(() => herd.classList.remove("joy"), 1600);
+  }
+  sound(e.king ? [392, 523, 659, 784, 1047] : e.lines ? [523, 659, 784].map(f => f * 2 ** (Math.min(state.combo - 1, 8) / 12)) : e.merges.length ? [440, 660] : [300]);
+  $("live").textContent = `${msg} Skor ${state.score}`;
+  checkEnd();
+  return true;
+}
+
+function checkEnd() {
+  if (!isOver(state)) return;
+  document.body.classList.add("over");
+  const record = state.score > 0 && state.score === best;
+  $("endTitle").textContent = record ? "Yeni rekor!" : "Yuva doldu!";
+  $("endScore").textContent = state.score;
+  $("endBest").textContent = record ? "Tavşanlar seninle gurur duyuyor." : `En iyi skorun ${best}`;
+  setTimeout(() => { $("end").showModal(); sound([392, 330, 262], .14); }, 1100);
+}
+function restart() {
+  document.body.classList.remove("over");
+  state = newGame(); store.set("oyun", state); draw();
+}
+
+// Sürükleme: parça parmağın üstünde durur ki görünsün.
+trayEl.addEventListener("pointerdown", ev => {
+  const btn = ev.target.closest("button");
+  if (!btn || held || ev.button || document.body.classList.contains("over")) return;
+  const i = +btn.dataset.i, piece = state.tray[i], el = document.createElement("div");
+  el.id = "drag"; el.innerHTML = pieceHTML(piece);
+  document.body.append(el);
+  btn.classList.add("held");
+  held = { i, piece, el, btn, id: ev.pointerId, lift: ev.pointerType === "mouse" ? 0 : 70, x: ev.clientX, y: ev.clientY, r: -1, c: -1 };
+  key = null;
+  move(ev);
+});
+function move(ev) {
+  if (held?.id !== ev.pointerId) return;
+  const { el } = held, b = cellEls[0].getBoundingClientRect(), s = b.width + 2;
+  const x = ev.clientX - el.offsetWidth / 2, y = ev.clientY - held.lift - (held.lift ? el.offsetHeight : el.offsetHeight / 2);
+  el.style.transform = `translate(${x}px, ${y}px)`;
+  // Yalnızca dokunmak parçayı alttaki sıraya bırakmasın.
+  held.moved ||= Math.hypot(ev.clientX - held.x, ev.clientY - held.y) > 10;
+  if (!held.moved) return;
+  const r = Math.round((y - b.top) / s), c = Math.round((x - b.left) / s);
+  if (r !== held.r || c !== held.c) { held.r = r; held.c = c; preview(held.i, r, c); }
+}
+function drop(ev) {
+  if (held?.id !== ev.pointerId) return;
+  const { i, r, c, el, btn } = held;
+  held = null; el.remove(); btn.classList.remove("held");
+  if (ev.type === "pointercancel" || !play(i, r, c)) drawBoard();
+}
+addEventListener("pointermove", move);
+addEventListener("pointerup", drop);
+addEventListener("pointercancel", drop);
+
+// Klavye: Enter al/bırak, oklar taşır, Esc vazgeçer.
+let key = null;
+trayEl.addEventListener("keydown", ev => {
+  const btn = ev.target.closest("button"), step = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] }[ev.key];
+  if (!btn || held || document.body.classList.contains("over")) return;
+  const i = +btn.dataset.i, piece = state.tray[i];
+  if (ev.key === "Escape") { key = null; drawBoard(); }
+  else if (ev.key === "Enter" || ev.key === " ") {
+    if (key) { if (play(i, ...key)) { key = null; trayEl.querySelector("button")?.focus(); } else $("live").textContent = "Buraya sığmaz"; }
+    else if ((key = spots(state.board, piece)[0] ?? null)) preview(i, ...key);
+  } else if (step && key) {
+    const h = Math.max(...piece.cells.map(p => p[0])), w = Math.max(...piece.cells.map(p => p[1]));
+    key = [Math.min(Math.max(key[0] + step[0], 0), N - 1 - h), Math.min(Math.max(key[1] + step[1], 0), N - 1 - w)];
+    preview(i, ...key);
+    $("live").textContent = `Satır ${key[0] + 1}, sütun ${key[1] + 1}${fits(state.board, piece, ...key) ? "" : ", dolu"}`;
+  } else return;
+  ev.preventDefault();
+});
+trayEl.addEventListener("focusout", () => { if (key) { key = null; drawBoard(); } });
+
+$("mute").onclick = () => { muted = !muted; store.set("sessiz", muted); drawMute(); };
+$("restart").onclick = () => { if (!held && !document.body.classList.contains("over") && (!state.score || confirm("Bu oyunu bırakıp yeniden başlayalım mı?"))) restart(); };
+$("end").addEventListener("close", restart);
+
+draw();
+drawMute();
+checkEnd();
+</script>
+</body>
+</html>
