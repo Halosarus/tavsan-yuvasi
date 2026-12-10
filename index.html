@@ -145,6 +145,11 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 #warp button { position: absolute; left: 50%; bottom: calc(var(--bottom) + 24px); transform: translateX(-50%); padding: 12px 24px; border-radius: 16px; background: #fff4dcf0; color: #4a2c20; }
 @keyframes fade { from { opacity: 0 } }
 
+#start { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 6px; background: #24120cc8; color: var(--cream); font-size: 22px; }
+#start[hidden] { display: none; }
+#start .bn { width: 130px; height: 130px; animation: hop 1.6s infinite; }
+#start b { font-size: 42px; font-weight: 800; line-height: 1.1; }
+
 dialog { margin: auto; border: 0; border-radius: 28px; padding: 0 30px 26px; width: min(320px, 88vw); text-align: center; background: var(--cream); color: #4a2c20; overflow: visible; }
 dialog::backdrop { background: #24120cb0; }
 dialog > svg { width: 120px; height: 120px; margin: -62px auto 0; }
@@ -172,7 +177,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   #help h1 { padding-top: 16px; }
   #help ol { grid-template-columns: repeat(3, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .herd .bn, .hint, .love, .king, .grow { animation: none !important } .flee, .slide, .king, .hole i, .fly, .diver { display: none } }
+@media (prefers-reduced-motion: reduce) { .herd .bn, #start .bn, .hint, .love, .king, .grow { animation: none !important } .flee, .slide, .king, .hole i, .fly, .diver { display: none } }
 </style>
 </head>
 <body>
@@ -204,6 +209,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   <button class="legend" id="how" aria-label="Kral Tavşan nasıl yapılır?"></button>
 </main>
 <p id="live" class="sr" aria-live="polite"></p>
+<button id="start" hidden></button>
 <dialog id="end" aria-labelledby="endTitle">
   <svg class="bn l1" aria-hidden="true"><use href="#bunny"/></svg>
   <h1 id="endTitle"></h1><output id="endScore"></output><p id="endBest"></p>
@@ -235,10 +241,22 @@ let state = store.get("oyun"), best = store.get("rekor") || 0, muted = store.get
 if (state?.board?.length !== N * N || state.tray?.length !== 3) state = newGame();
 
 let audio;
-function sound(notes, gap = .07) {
+function unlock() {
   if (muted) return;
   audio ??= new AudioContext();
   audio.resume();
+}
+// Telefonlar sesi yalnızca dokununca açar, sürüklemeyi dokunma saymayabilir.
+addEventListener("click", unlock, true);
+// Uygulamadan çıkıp dönünce ses durmuşsa yeniden dokunma istenir.
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden || muted || !audio) return;
+  audio.resume();
+  setTimeout(() => { if (audio.state !== "running") $("start").hidden = false; }, 700);
+});
+function sound(notes, gap = .07) {
+  if (muted) return;
+  unlock();
   notes.forEach((f, i) => {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * gap;
     o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.15, t + .1);
@@ -471,14 +489,17 @@ herd.addEventListener("click", async ev => {
   delete btn.dataset.busy;
 });
 
-$("mute").onclick = () => { muted = !muted; store.set("sessiz", muted); drawMute(); };
+$("mute").onclick = () => { muted = !muted; store.set("sessiz", muted); drawMute(); sound([440, 660]); };
 $("restart").onclick = () => { if (!held && !document.body.classList.contains("over") && (!state.score || confirm("Bu oyunu bırakıp yeniden başlayalım mı?"))) restart(); };
 $("how").onclick = () => $("help").showModal();
 $("end").addEventListener("close", restart);
 
 draw();
 drawMute();
-checkEnd();
+$("start").innerHTML = bunny(1) + "<b>Tavşan Yuvası</b><span>Oynamak için dokun</span>";
+$("start").onclick = () => { $("start").hidden = true; sound([440, 660]); if (!document.body.classList.contains("over")) checkEnd(); };
+if (matchMedia("(pointer: coarse)").matches) $("start").hidden = false;
+else checkEnd();
 // Yerelde geliştirirken eski kopya göstermesin diye yalnızca yayında.
 if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js");
 </script>
