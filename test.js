@@ -1,6 +1,6 @@
 // Çalıştır: node test.js
 const assert = require("node:assert");
-const { N, newGame, place, spots, isOver, fullLines } = require("./game.js");
+const { N, newGame, place, spots, isOver, fullLines, kingSpot } = require("./game.js");
 
 const game = (cells, piece) => {
   const s = newGame();
@@ -33,6 +33,7 @@ const domino = { cells: [[0, 0], [0, 1]], color: 1, bunny: 0 };
 }
 { // zincir: yavru + yavru, büyük + büyük = Kral, 3x3 temizlenir
   const s = game([[19, 1], [26, 2], [9, 0], [45, 0]], domino); // hedef 27
+  assert.ok(kingSpot(s.board, 27) && !kingSpot(s.board, 28) && !kingSpot(s.board, 26));
   const e = place(s, 0, 3, 3);
   assert.ok(e.king);
   assert.equal(s.board[26], null);
@@ -55,7 +56,9 @@ for (let g = 0; g < 60; g++) {
     const all = s.tray.flatMap((p, i) => p ? spots(s.board, p).map(a => [i, ...a]) : []);
     const full = m => { const b = s.board.slice(); s.tray[m[0]].cells.forEach(([y, x]) => b[(m[1] + y) * N + m[2] + x] = 1); return fullLines(b).length; };
     const m = all.map(m => [full(m) + Math.random() * .5, m]).sort((a, b) => b[0] - a[0])[0][1];
+    const at = (m[1] + s.tray[m[0]].cells[s.tray[m[0]].bunny][0]) * N + m[2] + s.tray[m[0]].cells[s.tray[m[0]].bunny][1], hinted = kingSpot(s.board, at);
     const e = place(s, ...m);
+    if (hinted) assert.ok(e.king);
     assert.ok(e); assert.equal(fullLines(s.board).length, 0); assert.ok(s.board.every(x => !x || x.bunny < 3));
     moves++; kings += e.king; merges += e.merges.length;
   }
@@ -63,3 +66,9 @@ for (let g = 0; g < 60; g++) {
 }
 const avg = i => Math.round(stats.reduce((a, x) => a + x[i], 0) / stats.length);
 console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kral, ${avg(3)} puan`);
+{ // sw.js sürümü dosyalarla uyuşmazsa telefonlar güncellemeyi almaz
+  const fs = require("node:fs"), sw = fs.readFileSync(__dirname + "/sw.js", "utf8"), hash = require("node:crypto").createHash("sha1");
+  for (const f of JSON.parse(sw.match(/FILES = (\[.*\])/)[1])) hash.update(fs.readFileSync(__dirname + "/" + (f === "./" ? "index.html" : f)));
+  const want = hash.digest("hex").slice(0, 8);
+  assert.equal(sw.match(/VERSION = "(.*?)"/)[1], want, `sw.js içindeki VERSION "${want}" olmalı`);
+}

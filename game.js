@@ -63,6 +63,9 @@ function near(k, diagonal) {
   return out;
 }
 
+// Boş kareye konan yavru, komşu yavruyla siyah olup komşu siyahla birleşirse Kral çıkar.
+const kingSpot = (board, k) => !board[k] && [1, 2].every(level => near(k).some(n => board[n]?.bunny === level));
+
 // Hamleyi uygular; geçersizse null, değilse animasyon için olanları döndürür.
 function place(state, i, r, c) {
   const { board, tray } = state, piece = tray[i];
@@ -104,4 +107,4 @@ function place(state, i, r, c) {
 const isOver = s => !s.tray.some(p => p && spots(s.board, p).length);
 
 if (typeof module !== "undefined")
-  module.exports = { N, newGame, place, spots, isOver, fullLines };
+  module.exports = { N, newGame, place, spots, isOver, fullLines, kingSpot };

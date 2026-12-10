@@ -90,6 +90,8 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 #board > .will { filter: brightness(1.25) saturate(1.1); box-shadow: 0 0 0 2px #fff9, inset 0 3px 0 #fff9; }
 #board > .love { z-index: 2; animation: love .45s infinite alternate; }
 @keyframes love { to { transform: scale(1.14); box-shadow: 0 0 0 3px #fff, 0 0 14px #ffb3c4; } }
+.hint { display: block; width: 62%; margin: 26% auto 0; overflow: visible; animation: hint 1.1s infinite alternate; }
+@keyframes hint { from { opacity: .35 } to { opacity: .95; transform: scale(1.12) } }
 .over #board > .blk { filter: grayscale(.8) brightness(.75); transition: filter .6s; }
 
 #tray { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, calc(var(--s) * 8 + 12px)); height: 118px; }
@@ -99,7 +101,8 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 .piece { display: grid; grid-auto-rows: var(--s); grid-auto-columns: var(--s); }
 .piece .blk { margin: 1px; }
 #drag { position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none; filter: drop-shadow(0 8px 6px #0006); }
-.legend { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 14px; color: #f3d9b4; }
+.legend { display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 14px; color: #f3d9b4; min-height: 44px; }
+.legend b { width: 26px; height: 26px; margin-left: 8px; border-radius: 50%; background: #f3d9b4; color: var(--soil-deep); font-size: 17px; line-height: 27px; }
 .legend svg { width: 26px; height: 26px; }
 
 /* Efektler */
@@ -126,6 +129,11 @@ dialog > svg { width: 120px; height: 120px; margin: -62px auto 0; }
 dialog h1 { font-size: 30px; font-weight: 800; }
 dialog output { display: block; font-size: 58px; font-weight: 800; line-height: 1.1; color: #e2661b; }
 dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18px; background: var(--grass-dark); color: #fff; font-size: 20px; font-weight: 800; box-shadow: 0 4px 0 #2b6a1c; }
+#help { --s: 40px; }
+#help h1 { font-size: 24px; }
+#help ol { margin: 12px 0 0; padding: 0; list-style: none; text-align: left; font-size: 15px; display: grid; gap: 12px; }
+.demo { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 12px 0 6px; margin-bottom: 5px; border-radius: 14px; background: var(--hole); color: var(--cream); font-size: 24px; }
+.demo > div { width: var(--s); height: var(--s); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 /* Yan çevrilmiş telefon: parçalar tahtanın yanında */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -136,8 +144,12 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   .herd, .carrots { display: none; }
   main { display: grid; grid-template-columns: auto 330px; gap: 0 24px; place-content: center; padding: 14px 8px 4px; }
   #board { grid-row: 1 / 3; }
+  #help { width: min(640px, 94vw); }
+  #help > svg { display: none; }
+  #help h1 { padding-top: 16px; }
+  #help ol { grid-template-columns: repeat(3, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .herd .bn, .love, .king, .grow { animation: none !important } .flee, .slide, .king { display: none } }
+@media (prefers-reduced-motion: reduce) { .herd .bn, .hint, .love, .king, .grow { animation: none !important } .flee, .slide, .king { display: none } }
 </style>
 </head>
 <body>
@@ -166,13 +178,20 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 <main>
   <div id="board" role="img" aria-label="8'e 8 oyun tahtası"></div>
   <div id="tray"></div>
-  <p class="legend" aria-label="İki yavru yan yana gelince büyük tavşan, iki büyük yan yana gelince Kral olur ve etrafını temizler"></p>
+  <button class="legend" id="how" aria-label="Kral Tavşan nasıl yapılır?"></button>
 </main>
 <p id="live" class="sr" aria-live="polite"></p>
 <dialog id="end" aria-labelledby="endTitle">
   <svg class="bn l1" aria-hidden="true"><use href="#bunny"/></svg>
   <h1 id="endTitle"></h1><output id="endScore"></output><p id="endBest"></p>
   <form method="dialog"><button>Tekrar oyna</button></form>
+</dialog>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <svg class="bn" viewBox="0 0 40 40" aria-hidden="true"><use href="#bunny"/><use href="#crown" width="40" height="40" transform="translate(7 4.5) scale(.65)"/></svg>
+  <h1 id="helpTitle">Kral Tavşan nasıl yapılır?</h1>
+  <ol id="steps"></ol>
+  <form method="dialog"><button>Anladım</button></form>
 </dialog>
 
 <script src="game.js"></script>
@@ -210,13 +229,19 @@ const cellEls = [...boardEl.children];
 const herd = document.querySelector(".herd");
 herd.innerHTML = [1, 2, 1, 2].map((level, i) => `<button aria-label="${i + 1}. tavşan, sürpriz için dokun">${bunny(level)}</button>`).join("");
 document.querySelector(".carrots").innerHTML = '<svg><use href="#carrot"/></svg>'.repeat(6);
-document.querySelector(".legend").innerHTML = `${bunny(1)}+${bunny(1)}=${bunny(2)}<span>&nbsp;</span>${bunny(2)}+${bunny(2)}=${bunny(3)} 3×3 temizler`;
+document.querySelector(".legend").innerHTML = `${bunny(1)}+${bunny(1)}=${bunny(2)}<span>&nbsp;</span>${bunny(2)}+${bunny(2)}=${bunny(3)}<b>?</b>`;
+const row = html => `<div class="demo" aria-hidden="true">${html}</div>`, tile = (c, level) => block({ color: c, bunny: level });
+$("steps").innerHTML = [
+  [tile(4, 1) + tile(2, 1) + "→" + tile(2, 2), "Bir yavruyu başka bir yavrunun yanına koy. Siyah tavşan olur."],
+  [tile(2, 2) + '<div class="cell"></div>' + tile(5, 1), "Siyahın yakınına bir yavru daha koy ama değdirme. Arada boş kare kalsın."],
+  [tile(2, 2) + '<div class="cell"><svg class="hint" viewBox="5 0 30 18"><use href="#crown" width="40" height="40"/></svg></div>' + tile(5, 1), "Boş karede taç belirir. Oraya bir yavru koy: Kral çıkar ve çevresini temizler!"]
+].map(([html, text]) => `<li>${row(html)}${text}</li>`).join("");
 
 function drawBoard() {
   cellEls.forEach((el, k) => {
     const b = state.board[k];
     el.className = b ? `cell blk c${b.color}` : "cell";
-    el.innerHTML = b?.bunny ? bunny(b.bunny) : "";
+    el.innerHTML = b?.bunny ? bunny(b.bunny) : kingSpot(state.board, k) ? '<svg class="hint" viewBox="5 0 30 18" aria-hidden="true"><use href="#crown" width="40" height="40"/></svg>' : "";
   });
 }
 function draw() {
@@ -398,6 +423,7 @@ herd.addEventListener("click", async ev => {
 
 $("mute").onclick = () => { muted = !muted; store.set("sessiz", muted); drawMute(); };
 $("restart").onclick = () => { if (!held && !document.body.classList.contains("over") && (!state.score || confirm("Bu oyunu bırakıp yeniden başlayalım mı?"))) restart(); };
+$("how").onclick = () => $("help").showModal();
 $("end").addEventListener("close", restart);
 
 draw();
