@@ -345,7 +345,7 @@ function play(i, r, c) {
   }
   sound(e.king ? [392, 523, 659, 784, 1047] : e.lines ? [523, 659, 784].map(f => f * 2 ** (Math.min(state.combo - 1, 8) / 12)) : e.merges.length ? [440, 660] : [300]);
   $("live").textContent = `${msg} Skor ${state.score}`;
-  if (state.score >= WARP_SCORE && state.score - e.gained < WARP_SCORE && navigator.onLine) warp();
+  if (state.score >= WARP_SCORE && !state.warped && navigator.onLine) warp();
   else checkEnd();
   return true;
 }
@@ -354,6 +354,7 @@ function play(i, r, c) {
 const WARP_SCORE = 2500;
 // Oyun kayıtlı kalır; kaçıştan dönen kaldığı yerden sürdürür.
 function warp() {
+  state.warped = true; store.set("oyun", state); // oyun başına bir kez
   const a = cellEls[0].getBoundingClientRect(), b = cellEls[63].getBoundingClientRect();
   const x = (a.left + b.right) / 2, y = (a.top + b.bottom) / 2, el = document.createElement("div");
   el.id = "warp"; el.style.cssText = `--x:${x}px;--y:${y}px`;
@@ -501,7 +502,11 @@ $("start").onclick = () => { $("start").hidden = true; sound([440, 660]); if (!d
 if (matchMedia("(pointer: coarse)").matches) $("start").hidden = false;
 else checkEnd();
 // Yerelde geliştirirken eski kopya göstermesin diye yalnızca yayında.
-if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js");
+if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js").then(reg => {
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  // Yeni sürüm inince hemen geç; oyun kayıtlı olduğu için bir şey kaybolmaz.
+  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!held && !$("warp")) location.reload(); });
+});
 </script>
 </body>
 </html>
