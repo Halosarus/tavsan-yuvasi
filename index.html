@@ -123,6 +123,28 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 .say small { display: block; font-size: 24px; color: #ffe07a; }
 @keyframes say { 0% { transform: scale(.4); opacity: 0 } 18% { transform: scale(1.12); opacity: 1 } 28%, 70% { transform: none; opacity: 1 } to { transform: translateY(-36px); opacity: 0 } }
 
+/* Kaçış oyununa ışınlanma. --x, --y: tahtanın ortası */
+#warp { position: fixed; inset: 0; z-index: 20; overflow: hidden; text-align: center; }
+#warp > div { position: absolute; }
+.hole { inset: 0; background: #1a0d08; animation: hole 2s both ease-in-out; }
+@keyframes hole { 0% { clip-path: circle(0 at var(--x) var(--y)) } 35%, 55% { clip-path: circle(13vmin at var(--x) var(--y)) } 100% { clip-path: circle(150vmax at var(--x) var(--y)) } }
+.hole i { position: absolute; left: var(--x); top: var(--y); width: 30vmax; height: 30vmax; margin: -15vmax; border-radius: 50%; border: 5vmax solid #5b3826; animation: ring 2.4s var(--d) infinite linear; }
+.hole i:nth-child(even) { border-color: #7d5138; }
+@keyframes ring { 0% { transform: scale(.02) } 50% { transform: scale(.45) } 100% { transform: scale(7) } }
+.fly { left: var(--x); top: var(--y); animation: fly 1.5s var(--d) infinite backwards ease-in; }
+.fly svg { display: block; width: 26px; height: 44px; }
+@keyframes fly { 0%, 45% { transform: rotate(var(--a)) translateY(0) scale(0) } to { transform: rotate(var(--a)) translateY(-95vmax) scale(3) } }
+.diver { left: var(--x); top: var(--y); width: 110px; height: 110px; margin: -55px; animation: diver 5.2s both; }
+.diver .bn { width: 100%; height: 100%; animation: dig .28s infinite alternate ease-in-out; }
+@keyframes diver { 0%, 8% { transform: translateY(-70vh) } 17% { transform: translateY(0) scale(1.15, .8) } 22%, 84% { transform: none; opacity: 1 } 100% { transform: scale(.1); opacity: 0 } }
+@keyframes dig { from { transform: rotate(-10deg) } to { transform: rotate(10deg) scale(1.06) } }
+.light { inset: 0; background: linear-gradient(#b9b8e2, #e6cfd2 45%, #ffd9a0); animation: light .9s 4.3s both ease-in; }
+@keyframes light { from { clip-path: circle(0 at var(--x) var(--y)) } to { clip-path: circle(150vmax at var(--x) var(--y)) } }
+#warp p { position: relative; margin-top: calc(var(--top) + 5vh); padding: 0 16px; font-size: 22px; text-shadow: 0 2px 0 #2b140b, 0 0 12px #000; animation: fade .5s 1.5s both; }
+#warp p b { display: block; font-size: 44px; font-weight: 800; line-height: 1.1; color: #ffd23e; }
+#warp button { position: absolute; left: 50%; bottom: calc(var(--bottom) + 24px); transform: translateX(-50%); padding: 12px 24px; border-radius: 16px; background: #fff4dcf0; color: #4a2c20; }
+@keyframes fade { from { opacity: 0 } }
+
 dialog { margin: auto; border: 0; border-radius: 28px; padding: 0 30px 26px; width: min(320px, 88vw); text-align: center; background: var(--cream); color: #4a2c20; overflow: visible; }
 dialog::backdrop { background: #24120cb0; }
 dialog > svg { width: 120px; height: 120px; margin: -62px auto 0; }
@@ -144,12 +166,13 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   .herd, .carrots { display: none; }
   main { display: grid; grid-template-columns: auto 330px; gap: 0 24px; place-content: center; padding: 14px 8px 4px; }
   #board { grid-row: 1 / 3; }
+  #warp p { margin-top: 8px; }
   #help { width: min(640px, 94vw); }
   #help > svg { display: none; }
   #help h1 { padding-top: 16px; }
   #help ol { grid-template-columns: repeat(3, 1fr); }
 }
-@media (prefers-reduced-motion: reduce) { .herd .bn, .hint, .love, .king, .grow { animation: none !important } .flee, .slide, .king { display: none } }
+@media (prefers-reduced-motion: reduce) { .herd .bn, .hint, .love, .king, .grow { animation: none !important } .flee, .slide, .king, .hole i, .fly, .diver { display: none } }
 </style>
 </head>
 <body>
@@ -304,9 +327,36 @@ function play(i, r, c) {
   }
   sound(e.king ? [392, 523, 659, 784, 1047] : e.lines ? [523, 659, 784].map(f => f * 2 ** (Math.min(state.combo - 1, 8) / 12)) : e.merges.length ? [440, 660] : [300]);
   $("live").textContent = `${msg} Skor ${state.score}`;
-  checkEnd();
+  if (state.score >= WARP_SCORE && state.score - e.gained < WARP_SCORE && navigator.onLine) warp();
+  else checkEnd();
   return true;
 }
+
+// Dikkatsiz oynayan ~750, iyi oynayan ~5000 puan yapıyor (bot denemesi).
+const WARP_SCORE = 2500;
+// Oyun kayıtlı kalır; kaçıştan dönen kaldığı yerden sürdürür.
+function warp() {
+  const a = cellEls[0].getBoundingClientRect(), b = cellEls[63].getBoundingClientRect();
+  const x = (a.left + b.right) / 2, y = (a.top + b.bottom) / 2, el = document.createElement("div");
+  el.id = "warp"; el.style.cssText = `--x:${x}px;--y:${y}px`;
+  el.innerHTML = `<div class="hole">${Array.from({ length: 8 }, (_, i) => `<i style="--d:${-i * .3}s"></i>`).join("")}</div>`
+    + Array.from({ length: 10 }, (_, i) => `<div class="fly" style="--a:${i * 108 + rand(36)}deg;--d:${1.1 + i * .16}s"><svg><use href="#carrot"/></svg></div>`).join("")
+    + `<div class="diver">${bunny(1)}</div><div class="light"></div><p role="status"><b>${state.score} puan!</b>Yuvanın tüneli çiftliğe açıldı</p><button>Burada kal</button>`;
+  document.body.append(el);
+  trayEl.inert = true;
+  const pull = cellEls.map(c => {
+    const r = c.getBoundingClientRect();
+    return c.animate({ transform: ["none", `translate(${x - r.x - r.width / 2}px, ${y - r.y - r.height / 2}px) rotate(260deg) scale(0)`] },
+      { duration: 700, delay: 250 + Math.hypot(x - r.x, y - r.y), easing: "ease-in", fill: "forwards" });
+  });
+  sound([262, 330, 392, 523, 659, 784, 1047, 1319], .16);
+  const go = setTimeout(() => location.href = `kacis/#${state.score}`, 5200);
+  el.lastElementChild.onclick = () => {
+    clearTimeout(go); pull.forEach(p => p.cancel()); el.remove(); trayEl.inert = false; checkEnd();
+  };
+}
+// Geri tuşuyla dönünce tarayıcı sayfayı ışınlanma anında donmuş gösterebilir.
+addEventListener("pageshow", ev => { if (ev.persisted) location.reload(); });
 
 function checkEnd() {
   if (!isOver(state)) return;

@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="tr">
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
+		<title>Tavşan Kaçışı</title>
+		<style>
+html, body, #canvas {
+	margin: 0;
+	padding: 0;
+	border: 0;
+}
+
+body {
+	color: white;
+	background-color: #e6cfd2;
+	overflow: hidden;
+	touch-action: none;
+}
+
+#canvas {
+	display: block;
+}
+
+#canvas:focus {
+	outline: none;
+}
+
+/* Varış ekranı: Tavşan Yuvası'ndaki tünelin ucundaki gün batımıyla başlar */
+#status {
+	position: absolute; inset: 0; overflow: hidden; text-align: center; transition: opacity .7s;
+	background: linear-gradient(#b9b8e2, #e6cfd2 45%, #ffd9a0);
+	font: 600 20px/1.25 "Baloo 2", ui-rounded, system-ui, sans-serif; color: #4a2c20;
+}
+#status.bye { opacity: 0; pointer-events: none; }
+#status > p { position: relative; margin: 12vh 16px 0; }
+#status > p b { display: block; font-size: 38px; line-height: 1.1; color: #e2661b; }
+.yer { position: absolute; inset: 62% 0 0; background: #bd8c5e; border-top: 14px solid #6ea84d; }
+.yer i { position: absolute; top: 34%; left: 0; width: 200%; height: 8px; background: repeating-linear-gradient(90deg, #f3e3c6 0 46px, transparent 46px 92px); animation: kay .45s linear infinite; }
+@keyframes kay { to { transform: translateX(-92px) } }
+.delik { position: absolute; left: 50%; top: 62%; width: 150px; height: 40px; margin: -8px -75px; border-radius: 50%; background: #341d15; animation: delik 1.3s .9s both ease-in; }
+@keyframes delik { to { transform: translateX(-120vw) } }
+.tavsan { position: absolute; left: 50%; top: 62%; width: 110px; height: 110px; margin: -92px -55px; animation: cik .9s both cubic-bezier(.2, .8, .4, 1); }
+.tavsan svg { width: 100%; height: 100%; overflow: visible; animation: kos .42s .9s infinite alternate ease-out; }
+@keyframes cik { 0% { transform: translateY(30px) scale(.1) } 55% { transform: translateY(-120px) rotate(-8deg) } 100% { transform: none } }
+@keyframes kos { from { transform: scale(1.08, .9) } to { transform: translateY(-34px) rotate(5deg) } }
+#status-progress, #status-notice { display: none; }
+#status-progress { position: absolute; left: 20%; bottom: 12%; width: 60%; height: 16px; accent-color: #ff8a1c; }
+#yuva { position: absolute; right: 8px; top: 52px; padding: 8px 12px; border-radius: 10px; background: #fff4dce6; color: #4a2c20; font: 600 14px "Baloo 2", system-ui, sans-serif; text-decoration: none; }
+@media (prefers-reduced-motion: reduce) { .tavsan, .tavsan svg, .yer i { animation: none } }
+
+#status-notice {
+	background-color: #5b3943;
+	border-radius: 0.5rem;
+	border: 1px solid #9b3943;
+	color: #e0e0e0;
+	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
+	line-height: 1.3;
+	margin: 0 2rem;
+	overflow: hidden;
+	padding: 1rem;
+	text-align: center;
+	position: relative;
+	z-index: 1;
+}
+		</style>
+		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" media="print" onload="this.media='all'">
+<meta name="theme-color" content="#54381F">
+	</head>
+	<body>
+		<canvas id="canvas">
+			Your browser does not support the canvas tag.
+		</canvas>
+
+		<noscript>
+			Your browser does not support JavaScript.
+		</noscript>
+
+		<div id="status">
+			<p role="status"><b id="baslik">Tavşan Kaçışı</b><span id="alt">Oyun yükleniyor…</span></p>
+			<div class="yer"><i></i></div>
+			<div class="delik"></div>
+			<div class="tavsan"><svg viewBox="0 0 40 40" aria-hidden="true">
+				<g fill="#fff"><ellipse cx="13.5" cy="10" rx="4.6" ry="11" transform="rotate(-9 13.5 10)"/><ellipse cx="26.5" cy="10" rx="4.6" ry="11" transform="rotate(9 26.5 10)"/><ellipse cx="20" cy="26.5" rx="14.5" ry="12"/></g>
+				<g fill="#ffb3c4"><ellipse cx="13.5" cy="10.5" rx="2.1" ry="7.5" transform="rotate(-9 13.5 10)"/><ellipse cx="26.5" cy="10.5" rx="2.1" ry="7.5" transform="rotate(9 26.5 10)"/><circle cx="10.5" cy="29.5" r="2.7"/><circle cx="29.5" cy="29.5" r="2.7"/></g>
+				<g fill="#3a2230"><circle cx="14" cy="25" r="2.3"/><circle cx="26" cy="25" r="2.3"/></g><g fill="#fff"><circle cx="14.8" cy="24.2" r=".8"/><circle cx="26.8" cy="24.2" r=".8"/></g>
+				<path d="M18.2 28h3.6L20 30z" fill="#e8577e"/><path d="M16.8 31.2q1.6 1.9 3.2 0q1.6 1.9 3.2 0" fill="none" stroke="#3a2230" stroke-width="1.1" stroke-linecap="round"/>
+			</svg></div>
+			<progress id="status-progress"></progress>
+			<div id="status-notice"></div>
+		</div>
+
+		<a id="yuva" href="../">↩ Yuvaya dön</a>
+
+		<script>
+// Adresin sonundaki sayı Tavşan Yuvası'ndan gelen puandır: kacis/#2534
+const puan = parseInt(location.hash.slice(1), 10);
+if (puan > 0) {
+	document.getElementById('baslik').textContent = 'Çiftliğe vardın!';
+	document.getElementById('alt').textContent = `Yuvadan ${puan} puanla geldin. Çiftçi görmeden kaç!`;
+}
+		</script>
+		<script src="index.js"></script>
+		<script>
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":531704,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_THREADS_ENABLED = false;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const statusOverlay = document.getElementById('status');
+	const statusProgress = document.getElementById('status-progress');
+	const statusNotice = document.getElementById('status-notice');
+
+	let initializing = true;
+	let statusMode = '';
+
+	function setStatusMode(mode) {
+		if (statusMode === mode || !initializing) {
+			return;
+		}
+		if (mode === 'hidden') {
+			statusOverlay.classList.add('bye');
+			setTimeout(() => statusOverlay.remove(), 800);
+			initializing = false;
+			return;
+		}
+		statusOverlay.style.visibility = 'visible';
+		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
+		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
+		statusMode = mode;
+	}
+
+	function setStatusNotice(text) {
+		while (statusNotice.lastChild) {
+			statusNotice.removeChild(statusNotice.lastChild);
+		}
+		const lines = text.split('\n');
+		lines.forEach((line) => {
+			statusNotice.appendChild(document.createTextNode(line));
+			statusNotice.appendChild(document.createElement('br'));
+		});
+	}
+
+	function displayFailureNotice(err) {
+		console.error(err);
+		if (err instanceof Error) {
+			setStatusNotice(err.message);
+		} else if (typeof err === 'string') {
+			setStatusNotice(err);
+		} else {
+			setStatusNotice('An unknown error occurred.');
+		}
+		setStatusMode('notice');
+		initializing = false;
+	}
+
+	const missing = Engine.getMissingFeatures({
+		threads: GODOT_THREADS_ENABLED,
+	});
+
+	if (missing.length !== 0) {
+		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
+			let serviceWorkerRegistrationPromise;
+			try {
+				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
+			} catch (err) {
+				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
+			}
+			// There's a chance that installing the service worker would fix the issue
+			Promise.race([
+				serviceWorkerRegistrationPromise.then((registration) => {
+					if (registration != null) {
+						return Promise.reject(new Error('Service worker already exists.'));
+					}
+					return registration;
+				}).then(() => engine.installServiceWorker()),
+				// For some reason, `getRegistration()` can stall
+				new Promise((resolve) => {
+					setTimeout(() => resolve(), 2000);
+				}),
+			]).then(() => {
+				// Reload if there was no error.
+				window.location.reload();
+			}).catch((err) => {
+				console.error('Error while registering service worker:', err);
+			});
+		} else {
+			// Display the message as usual
+			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
+			displayFailureNotice(missingMsg + missing.join('\n'));
+		}
+	} else {
+		setStatusMode('progress');
+		engine.startGame({
+			'onProgress': function (current, total) {
+				if (current > 0 && total > 0) {
+					statusProgress.value = current;
+					statusProgress.max = total;
+				} else {
+					statusProgress.removeAttribute('value');
+					statusProgress.removeAttribute('max');
+				}
+			},
+		}).then(() => {
+			setStatusMode('hidden');
+		}, displayFailureNotice);
+	}
+}());
+		</script>
+	</body>
+</html>
+

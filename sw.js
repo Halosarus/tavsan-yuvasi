@@ -1,5 +1,5 @@
 // Oyun internetsiz de açılsın. Dosyalar hep aynı sürümden, topluca yenilenir; yeni sürüm sonraki açılışta görünür.
-const VERSION = "c0abe882"; // dosyaların özeti; değişince doğrusunu "node test.js" söyler
+const VERSION = "c0fc4200"; // dosyaların özeti; değişince doğrusunu "node test.js" söyler
 const CACHE = "tavsan-yuvasi-" + VERSION;
 const FILES = ["./", "game.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 
