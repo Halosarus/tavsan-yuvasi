@@ -6,7 +6,11 @@
 <meta name="theme-color" content="#8fd3ee">
 <title>Tavşan Yuvası</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tavşan Yuvası">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <!-- media="print": yazı tipi yavaşsa sayfa boş beklemesin -->
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&display=swap" media="print" onload="this.media='all'">
@@ -148,6 +152,9 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 #start { position: fixed; inset: 0; z-index: 30; display: grid; place-content: center; justify-items: center; gap: 6px; background: #24120cc8; color: var(--cream); font-size: 22px; }
 #start[hidden] { display: none; }
 #start .bn { width: 130px; height: 130px; animation: hop 1.6s infinite; }
+#start .ios { max-width: 300px; margin-top: 26px; padding: 12px 16px; border-radius: 16px; background: #fff4dc; color: #4a2c20; font-size: 16px; line-height: 1.35; }
+#start .ios b { font-size: inherit; font-weight: 800; }
+#start .ios svg { width: 20px; height: 20px; vertical-align: -4px; color: #2f7bf6; }
 #start b { font-size: 42px; font-weight: 800; line-height: 1.1; }
 
 dialog { margin: auto; border: 0; border-radius: 28px; padding: 0 30px 26px; width: min(320px, 88vw); text-align: center; background: var(--cream); color: #4a2c20; overflow: visible; }
@@ -172,6 +179,8 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   main { display: grid; grid-template-columns: auto 330px; gap: 0 24px; place-content: center; padding: 14px 8px 4px; }
   #board { grid-row: 1 / 3; }
   #warp p { margin-top: 8px; }
+  #start .bn { width: 72px; height: 72px; }
+  #start .ios { margin-top: 10px; }
   #help { width: min(640px, 94vw); }
   #help > svg { display: none; }
   #help h1 { padding-top: 16px; }
@@ -497,11 +506,21 @@ $("end").addEventListener("close", restart);
 
 draw();
 drawMute();
-$("start").innerHTML = bunny(1) + "<b>Tavşan Yuvası</b><span>Oynamak için dokun</span>";
+$("start").innerHTML = bunny(1) + "<b>Tavşan Yuvası</b><span>Oynamak için dokun</span>" + installHint(navigator.userAgent);
 $("start").onclick = () => { $("start").hidden = true; sound([440, 660]); if (!document.body.classList.contains("over")) checkEnd(); };
 if (matchMedia("(pointer: coarse)").matches) $("start").hidden = false;
 else checkEnd();
 // Yerelde geliştirirken eski kopya göstermesin diye yalnızca yayında.
+// iPhone'da "Yükle" düğmesi yok; ana ekrana ekleme yalnızca Paylaş menüsünden yapılıyor.
+function installHint(ua) {
+  const ios = /iPhone|iPad|iPod/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
+  if (!ios || navigator.standalone || matchMedia("(display-mode: standalone)").matches) return "";
+  // Uygulama içi tarayıcıların (WhatsApp, Instagram...) Paylaş menüsünde "Ana Ekrana Ekle" yok.
+  const inApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Twitter|TikTok|Snapchat|GSA\//.test(ua);
+  return `<p class="ios">${inApp ? "Ana ekrana eklemek için bu sayfayı önce <b>Safari'de aç</b>."
+    : 'Ana ekrana eklemek için: <b>Paylaş</b> <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 12v8h14v-8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> düğmesine dokun, sonra <b>Ana Ekrana Ekle</b>.'}</p>`;
+}
+
 if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js").then(reg => {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
   // Yeni sürüm inince hemen geç; oyun kayıtlı olduğu için bir şey kaybolmaz.
