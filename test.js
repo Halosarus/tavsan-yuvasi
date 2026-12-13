@@ -72,3 +72,8 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   const want = hash.digest("hex").slice(0, 8);
   assert.equal(sw.match(/VERSION = "(.*?)"/)[1], want, `sw.js içindeki VERSION "${want}" olmalı`);
 }
+{ // Sayfadaki kod yazım hatası içerirse oyun hiç açılmaz
+  const fs = require("node:fs");
+  for (const f of ["index.html", "kacis/index.html"])
+    for (const [, code] of fs.readFileSync(__dirname + "/" + f, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(code);
+}
