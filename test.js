@@ -1,6 +1,6 @@
 // Çalıştır: node test.js
 const assert = require("node:assert");
-const { N, newGame, place, spots, isOver, fullLines, kingSpot } = require("./game.js");
+const { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot } = require("./game.js");
 
 const game = (cells, piece) => {
   const s = newGame();
@@ -10,6 +10,23 @@ const game = (cells, piece) => {
 };
 const domino = { cells: [[0, 0], [0, 1]], color: 1, bunny: 0 };
 
+{ // Son parçanın Kral önizlemesi tahtayı değiştirmez ve yeni parça çekmez.
+  const s = game([[19, 1], [26, 2]], domino);
+  s.tray = [null, null, domino];
+  const before = structuredClone(s);
+  const random = Math.random;
+  let preview;
+  try {
+    Math.random = () => assert.fail("Önizlemede parça çekildi");
+    assert.equal(previewMove(s, 2, 3, 2), null);
+    preview = previewMove(s, 2, 3, 3);
+  } finally { Math.random = random; }
+  assert.deepStrictEqual(s, before);
+  assert.ok(preview.king);
+  const { gained, allClear, ...move } = place(s, 2, 3, 3);
+  assert.deepStrictEqual(preview, move);
+  assert.ok(s.tray.every(Boolean));
+}
 { // sıra silme + geçersiz hamle + kombo bitişi
   const s = game([0, 1, 2, 3, 4, 5].map(k => [k, 0]), domino);
   assert.equal(place(s, 0, 0, 5), null);
@@ -76,4 +93,25 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   const fs = require("node:fs");
   for (const f of ["index.html", "kacis/index.html"])
     for (const [, code] of fs.readFileSync(__dirname + "/" + f, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(code);
+}
+{
+  const {progress,daily,rotatePiece} = require("./garden.js");
+  const p={xp:0,merges:0,crowns:0};
+  const turn={gained:120,lines:1,merges:[{},{}],king:true};
+  assert.equal(progress(p,turn),7);
+  assert.equal(progress(p,turn),19);
+  assert.equal(progress(p,turn),11);
+  assert.equal(p.crowns,3);
+  const plain={gained:2,lines:0,merges:[],king:false};
+  for(let i=0;i<8;i++) assert.equal(progress(p,plain),0);
+  assert.equal(progress(p,plain),5);
+  assert.equal(progress(p,plain),0);
+  daily(p,new Date(2020,1,1));
+  assert.deepEqual(p.counts,[0,0,0]);
+  assert.deepEqual(p.paid,[]);
+  assert.equal(p.xp,380);
+  const piece={cells:[[0,0],[1,0],[1,1]],bunny:2};
+  const original=structuredClone(piece);
+  for(let i=0;i<4;i++) rotatePiece(piece);
+  assert.deepEqual(piece,original);
 }

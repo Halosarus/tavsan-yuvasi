@@ -188,6 +188,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 }
 @media (prefers-reduced-motion: reduce) { .herd .bn, #start .bn, .hint, .love, .king, .grow { animation: none !important } .flee, .slide, .king, .hole i, .fly, .diver { display: none } }
 </style>
+<link rel="stylesheet" href="club.css">
 </head>
 <body>
 <svg style="display:none">
@@ -202,7 +203,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   <symbol id="carrot" viewBox="0 0 20 34" preserveAspectRatio="xMidYMin"><path d="M3 4Q10-2 17 4Q17 18 10 34Q3 18 3 4Z" fill="#ff8b3d"/><path d="M5 10h5M11 16h4M7 21h4" stroke="#d9661a" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </svg>
 
-<header>
+<header><div id="grove"></div>
   <div class="bar">
     <div class="best"><svg aria-hidden="true"><use href="#crown"/></svg><span class="sr">En iyi skor</span><span id="best"></span></div>
     <div id="score" aria-label="Skor"></div>
@@ -215,14 +216,15 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 <main>
   <div id="board" role="img" aria-label="8'e 8 oyun tahtası"></div>
   <div id="tray"></div>
-  <button class="legend" id="how" aria-label="Kral Tavşan nasıl yapılır?"></button>
+  <div class="dock"><button id="club"></button><button class="legend" id="how" aria-label="Kral Tavşan nasıl yapılır?"></button></div>
 </main>
 <p id="live" class="sr" aria-live="polite"></p>
 <button id="start" hidden></button>
+<dialog id="panel" aria-label="Yuvam"></dialog>
 <dialog id="end" aria-labelledby="endTitle">
   <svg class="bn l1" aria-hidden="true"><use href="#bunny"/></svg>
   <h1 id="endTitle"></h1><output id="endScore"></output><p id="endBest"></p>
-  <form method="dialog"><button>Tekrar oyna</button></form>
+  <button id="revive"></button><form method="dialog"><button>Tekrar oyna</button></form>
 </dialog>
 
 <dialog id="help" aria-labelledby="helpTitle">
@@ -233,6 +235,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 </dialog>
 
 <script src="game.js"></script>
+<script src="garden.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const boardEl = $("board"), trayEl = $("tray");
@@ -254,24 +257,29 @@ let audio;
 if (navigator.audioSession) navigator.audioSession.type = "playback";
 function unlock() {
   if (muted) return;
-  audio ??= new AudioContext();
-  audio.resume();
+  const Context = window.AudioContext || window.webkitAudioContext;
+  if (!Context) return;
+  try {
+    if (!audio || audio.state === "closed") audio = new Context();
+    if (audio.state !== "running") audio.resume().catch(() => {});
+    return audio;
+  } catch { return; }
 }
 // Telefonlar sesi yalnızca dokununca açar, sürüklemeyi dokunma saymayabilir.
-addEventListener("click", unlock, true);
+for (const event of ["pointerdown", "touchend", "click"])
+  addEventListener(event, unlock, true);
 // Uygulamadan çıkıp dönünce ses durmuşsa yeniden dokunma istenir.
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || muted || !audio) return;
-  audio.resume();
+  unlock();
   setTimeout(() => { if (audio.state !== "running") $("start").hidden = false; }, 700);
 });
 function sound(notes, gap = .07) {
-  if (muted) return;
-  unlock();
+  if (!unlock() || !profile.effects) return;
   notes.forEach((f, i) => {
     const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime + i * gap;
     o.type = "triangle"; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.15, t + .1);
-    g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.001, t + .2);
+    g.gain.setValueAtTime(.0016 * profile.effects, t); g.gain.exponentialRampToValueAtTime(.001, t + .2);
     o.connect(g).connect(audio.destination); o.start(t); o.stop(t + .21);
   });
 }
@@ -289,14 +297,19 @@ $("steps").innerHTML = [
   [tile(2, 2) + '<div class="cell"><svg class="hint" viewBox="5 0 30 18"><use href="#crown" width="40" height="40"/></svg></div>' + tile(5, 1), "Boş karede taç belirir. Oraya bir yavru koy: Kral çıkar ve çevresini temizler!"]
 ].map(([html, text]) => `<li>${row(html)}${text}</li>`).join("");
 
+const highlighted = new Set();
+function drawCell(k) {
+  const el = cellEls[k];
+  const b = state.board[k];
+  el.className = b ? `cell blk c${b.color}` : "cell";
+  el.innerHTML = b?.bunny ? bunny(b.bunny) : kingSpot(state.board, k) ? '<svg class="hint" viewBox="5 0 30 18" aria-hidden="true"><use href="#crown" width="40" height="40"/></svg>' : "";
+}
 function drawBoard() {
-  cellEls.forEach((el, k) => {
-    const b = state.board[k];
-    el.className = b ? `cell blk c${b.color}` : "cell";
-    el.innerHTML = b?.bunny ? bunny(b.bunny) : kingSpot(state.board, k) ? '<svg class="hint" viewBox="5 0 30 18" aria-hidden="true"><use href="#crown" width="40" height="40"/></svg>' : "";
-  });
+  highlighted.clear();
+  cellEls.forEach((_, k) => drawCell(k));
 }
 function draw() {
+  updateClub();
   drawBoard();
   trayEl.innerHTML = state.tray.map((p, i) => p
     ? `<button data-i="${i}" class="${spots(state.board, p).length ? "" : "stuck"}" aria-label="Parça ${i + 1}, ${p.cells.length} blok. Enter ile al, oklarla taşı">${pieceHTML(p)}</button>` : "<span></span>").join("");
@@ -308,17 +321,26 @@ function drawMute() {
   $("mute").setAttribute("aria-label", muted ? "Sesi aç" : "Sesi kapat");
 }
 
-// Hamle kopya üzerinde oynanır; önizleme gerçek sonuçla hep aynıdır.
+// Yalnızca önceki önizlemenin değiştirdiği kareleri geri yükle.
 function preview(i, r, c) {
-  drawBoard();
-  const piece = state.tray[i], e = place(structuredClone(state), i, r, c);
+  highlighted.forEach(drawCell);
+  highlighted.clear();
+  const piece = state.tray[i], e = previewMove(state, i, r, c);
   if (!e) return;
   e.placed.forEach(k => {
+    highlighted.add(k);
     cellEls[k].className = `cell blk ghost c${piece.color}`;
     cellEls[k].innerHTML = k === e.at ? bunny(1) : "";
   });
-  e.cleared.forEach(x => cellEls[x.k].classList.add("will"));
-  if (e.merges.length) [e.at, ...e.merges.map(m => m.from)].forEach(k => cellEls[k].classList.add("love"));
+  for (const { k } of e.cleared) {
+    highlighted.add(k);
+    cellEls[k].classList.add("will");
+  }
+  if (e.merges.length) cellEls[e.at].classList.add("love");
+  for (const { from } of e.merges) {
+    highlighted.add(from);
+    cellEls[from].classList.add("love");
+  }
 }
 
 function fx(cls, k, html, vars = "") {
@@ -333,6 +355,8 @@ function fx(cls, k, html, vars = "") {
 function play(i, r, c) {
   const e = place(state, i, r, c);
   if (!e) return false;
+  const reward = progress(profile, e);
+  bank(reward);
   best = Math.max(best, state.score);
   store.set("oyun", state); store.set("rekor", best);
   draw();
@@ -346,12 +370,12 @@ function play(i, r, c) {
     fx("pop", x.k, block({ ...x, bunny: 0 }), d);
     if (x.bunny && x.bunny < KING) fx("flee", x.k, bunny(x.bunny), `${d};--x:${col(x.k) < 4 ? -140 : 140}%`);
   }
-  if (e.king) fx("king", Math.min(Math.max(row(e.at) - 1, 0), 5) * N + Math.min(Math.max(col(e.at) - 1, 0), 5), bunny(KING));
+  if (e.king) fx("king", Math.min(Math.max(row(e.at) - 1, 0), 5) * N + Math.min(Math.max(col(e.at) - 1, 0), 5), bunny(KING, "rank"+rank()));
 
-  const msg = e.allClear ? "Tertemiz yuva!" : e.king ? "Kral Tavşan!" : state.combo > 1 && e.lines ? `Kombo ×${state.combo}`
+  const msg = e.allClear ? "Tertemiz yuva!" : e.king ? ranks[rank()]+" Tavşan!" : state.combo > 1 && e.lines ? `Kombo ×${state.combo}`
     : e.lines > 1 ? ["Hoppala!", "Süper zıplayış!", "Efsane!"][Math.min(e.lines - 2, 2)] : e.lines ? "Hop!" : e.merges.length ? "Büyüdü!" : "";
   if (msg) {
-    fx("say", Math.min(Math.max(row(e.at), 1), 6) * N, `${msg}<small>+${e.gained}</small>`);
+    fx("say", Math.min(Math.max(row(e.at), 1), 6) * N, `${msg}<small>+${e.gained} · 🥕${reward}</small>`);
     herd.classList.add("joy"); setTimeout(() => herd.classList.remove("joy"), 1600);
   }
   sound(e.king ? [392, 523, 659, 784, 1047] : e.lines ? [523, 659, 784].map(f => f * 2 ** (Math.min(state.combo - 1, 8) / 12)) : e.merges.length ? [440, 660] : [300]);
@@ -395,6 +419,7 @@ function checkEnd() {
   $("endTitle").textContent = record ? "Yeni rekor!" : "Yuva doldu!";
   $("endScore").textContent = state.score;
   $("endBest").textContent = record ? "Tavşanlar seninle gurur duyuyor." : `En iyi skorun ${best}`;
+  offerRevive();
   setTimeout(() => { $("end").showModal(); sound([392, 330, 262], .14); }, 1100);
 }
 function restart() {
@@ -501,11 +526,14 @@ herd.addEventListener("click", async ev => {
   delete btn.dataset.busy;
 });
 
-$("mute").onclick = () => { muted = !muted; store.set("sessiz", muted); drawMute(); sound([440, 660]); };
+$("mute").onclick = () => { muted = !muted; store.set("sessiz", muted); drawMute(); music(); sound([440, 660]); };
 $("restart").onclick = () => { if (!held && !document.body.classList.contains("over") && (!state.score || confirm("Bu oyunu bırakıp yeniden başlayalım mı?"))) restart(); };
 $("how").onclick = () => $("help").showModal();
-$("end").addEventListener("close", restart);
+$("end").addEventListener("close", () => { if (document.body.classList.contains("over")) restart(); });
 
+</script>
+<script src="club.js"></script>
+<script>
 draw();
 drawMute();
 $("start").innerHTML = bunny(1) + "<b>Tavşan Yuvası</b><span>Oynamak için dokun</span>" + installHint(navigator.userAgent);

@@ -66,9 +66,9 @@ function near(k, diagonal) {
 // Boş kareye konan yavru, komşu yavruyla siyah olup komşu siyahla birleşirse Kral çıkar.
 const kingSpot = (board, k) => !board[k] && [1, 2].every(level => near(k).some(n => board[n]?.bunny === level));
 
-// Hamleyi uygular; geçersizse null, değilse animasyon için olanları döndürür.
-function place(state, i, r, c) {
-  const { board, tray } = state, piece = tray[i];
+// Önizleme ve gerçek hamle aynı tahta kurallarını kullanır.
+// Kareleri yerinde değiştirmeden yenile ki önizleme için dizinin kopyası yeterli olsun.
+function resolveMove(board, piece, r, c) {
   if (!piece || !fits(board, piece, r, c)) return null;
   const placed = targets(piece, r, c), at = placed[piece.bunny];
   placed.forEach(k => board[k] = { color: piece.color, bunny: k === at ? 1 : 0 });
@@ -78,7 +78,7 @@ function place(state, i, r, c) {
   while (board[at].bunny < KING) {
     const from = near(at).find(k => board[k]?.bunny === board[at].bunny);
     if (from === undefined) break;
-    board[from].bunny = 0;
+    board[from] = { ...board[from], bunny: 0 };
     merges.push({ from, to: at, level: ++board[at].bunny });
   }
   const king = board[at].bunny === KING;
@@ -89,22 +89,35 @@ function place(state, i, r, c) {
   const cleared = [...hit].filter(k => board[k]).map(k => ({ k, ...board[k] }));
   cleared.forEach(({ k }) => board[k] = null);
 
+  return { at, placed, merges, king, lines: lines.length, cleared };
+}
+
+function previewMove(state, i, r, c) {
+  return resolveMove(state.board.slice(), state.tray[i], r, c);
+}
+
+function place(state, i, r, c) {
+  const { board, tray } = state, piece = tray[i];
+  const move = resolveMove(board, piece, r, c);
+  if (!move) return null;
+  const { lines, merges, cleared } = move;
+
   // Kombo, üst üste 3 hamle sıra silinmezse biter.
-  if (lines.length) { state.combo++; state.idle = 0; }
+  if (lines) { state.combo++; state.idle = 0; }
   else if (++state.idle >= 3) state.combo = 0;
 
   const allClear = cleared.length > 0 && board.every(x => !x);
-  const gained = piece.cells.length + 10 * lines.length ** 2 * state.combo
+  const gained = piece.cells.length + 10 * lines ** 2 * state.combo
     + merges.reduce((s, m) => s + (m.level === KING ? 100 : 20), 0)
     + cleared.reduce((s, x) => s + 10 * x.bunny, 0) + (allClear ? 300 : 0);
   state.score += gained;
 
   tray[i] = null;
   if (tray.every(p => !p)) state.tray = deal(board);
-  return { at, placed, merges, king, lines: lines.length, cleared, allClear, gained };
+  return { ...move, allClear, gained };
 }
 
 const isOver = s => !s.tray.some(p => p && spots(s.board, p).length);
 
 if (typeof module !== "undefined")
-  module.exports = { N, newGame, place, spots, isOver, fullLines, kingSpot };
+  module.exports = { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot };

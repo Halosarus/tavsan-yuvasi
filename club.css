@@ -1,0 +1,40 @@
+.dock { display:flex; align-items:center; gap:10px; justify-content:center }
+#club { border-radius:22px; color:#572f1d; background:#ffdc92; padding:9px 12px; font-size:15px; box-shadow:0 3px #a45726 }
+#panel { width:min(420px,94vw); max-height:86dvh; overflow:auto; padding:0 16px 20px; overscroll-behavior:contain }
+#panel .cap { position:sticky; top:0; background:var(--cream); display:flex; align-items:center; justify-content:space-between; padding:12px 0; z-index:1; font-size:19px }
+#panel button, #revive { margin:4px 0; font-size:15px; padding:10px 8px; border-radius:14px; box-shadow:none }
+#panel .cap button { width:38px; background:#eed9b6; color:inherit }
+#panel section { background:#f4e6c9; border-radius:18px; margin-bottom:10px; padding:12px; text-align:left }
+#panel h2 { font-size:18px; margin-bottom:6px }
+#panel p, #panel label { display:flex; justify-content:space-between; align-items:center; font-size:14px; padding:5px 0; gap:6px }
+#panel button:disabled, #revive:disabled { color:#735a41; background:#e2d0af; box-shadow:none; cursor:default }
+#panel .actions { display:flex; gap:5px }
+#panel input { width:55%; accent-color:var(--grass-dark) }
+#panel select { padding:6px; border-radius:10px; font:inherit }
+#panel .cards { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+#panel .cards button { font-size:26px; min-height:62px }
+#panel .cards button:disabled { background:#fff3d6 }
+#panel .hero { background:linear-gradient(140deg,#ffe29c,#fac69b); text-align:center }
+.hero .bn { width:56px; height:56px }
+#grove { position:absolute; inset:auto 0 13px; text-align:center; pointer-events:none; font-size:clamp(16px,5vw,28px); z-index:-1 }
+header[data-sky="3"] { background:linear-gradient(#ec9289,#ffdd86) }
+header[data-sky="1"] { background:linear-gradient(#87acc3,#d4e8ea) }
+header[data-sky="1"]::after, header[data-sky="2"]::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle,#fff 2px,transparent 3px) 0 0/37px 31px; animation:fall 4s linear infinite; z-index:-1 }
+header[data-sky="1"]::after { background:linear-gradient(105deg,transparent 45%,#fff9 46% 50%,transparent 51%) 0 0/31px 18px; animation-duration:.6s }
+@keyframes fall { to { background-position:0 93px } }
+@media(prefers-reduced-motion:reduce){header[data-sky]::after{animation:none}}
+@media(max-width:370px){.legend{gap:2px}.legend svg{width:21px}#club{padding:8px;font-size:13px}}
+.bn.rank1 { --fur:#ffb7e1; --ear:#cf538b }
+.bn.rank2 { --fur:#ffda62; --ear:#aa66df; filter:drop-shadow(0 0 6px #fff) }
+.hero .bn { margin:auto }
+.map { display:grid; grid-template-columns:repeat(8,1fr); gap:2px; margin-top:14px }
+#panel .map button { margin:0; padding:0; aspect-ratio:1; border-radius:6px; background:var(--hole) }
+.map .blk { width:100%; height:100%; position:relative }
+.turns { display:flex; gap:5px; --s:min(4vw,21px); margin-top:10px }
+#panel .turns button { display:grid; place-content:center; padding:4px; background:var(--hole); min-height:110px }
+#club { white-space:nowrap; flex:none }
+.dock { max-width:100%; padding-inline:6px }
+.dock .legend { min-width:0; gap:3px; padding:0 }
+.dock .legend svg { min-width:0; width:min(6vw,26px) }
+.dock .legend b { flex:none; margin-left:2px }
+@media(max-width:410px){.dock .legend span,.dock .legend svg:nth-of-type(-n+3){display:none}.dock .legend{font-size:0}.dock .legend svg:nth-of-type(n+4){display:none}.dock .legend::before{content:"Kral Tavşan"; font-size:14px}}
