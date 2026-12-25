@@ -1,8 +1,14 @@
 const profile = {xp:0, merges:0, crowns:0, home:0, effects:100, music:0, sky:-1, ...store.get("bahce")};
-// Bahçe önce sırayla dolan bir sayıydı, sonra tür listesi oldu; şimdi her parçanın yeri var.
-const HOME = [[12,8],[30,4],[14,40],[34,38],[47,8],[40,45],[70,38],[62,45],[64,5],[52,2],[52,33],[86,38]];
-profile.yard ??= (profile.garden || HOME.slice(0,profile.home).map((_,k)=>k)).map(k=>({k,x:HOME[k][0],y:HOME[k][1]}));
-delete profile.garden;
+// Bahçe 26 Aralık 2026'da baştan kuruldu: eski bahçesi olanınki bir kez sıfırlanır, telafi verilir. Eskisi yedekte durur.
+const SORRY_GIFT = 2000;
+if (!profile.newGarden) {
+  const old = profile.garden || profile.yard || [...Array(profile.home).keys()];
+  if (old.length) { profile.oldGarden = old; profile.sorry = true; }
+  profile.yard = [];
+  profile.eco = null;
+  profile.newGarden = true;
+  delete profile.garden;
+}
 // Tavşanın ve dolabı Kaçış oyunuyla ortak: {color, own:[kimlik], on:{yer:kimlik}}
 let mine = store.get("yuva.dolap") || profile.me || null;
 const saveMine = () => store.set("yuva.dolap", mine);
@@ -29,6 +35,13 @@ function bank(amount) {
   return true;
 }
 // Sırası game.js içindeki hava numaralarıyla aynı.
+if (profile.sorry === true) { profile.sorry = "göster"; bank(SORRY_GIFT); }
+function apology() {
+  show(`<section class="hero">${avatar()}<h2>Özür dileriz!</h2>Bahçeyi baştan kurduk: artık yaşayan bir ekosistem ve her şeyi sürükleyip kendin yerleştiriyorsun. Bu yüzden eski bahçendekiler silindi.</section>
+    <section><h2>Telafi hediyen: ${tl(SORRY_GIFT)} 🥕</h2><p>Cüzdanına eklendi. Kıyafetlerin, puanların ve havuçların olduğu gibi duruyor.</p><button id="toNew">🌿 Yeni bahçemi kur</button></section>`,"Bahçe yenilendi");
+  delete profile.sorry; saveProfile();
+  $("toNew").onclick=()=>garden();
+}
 const skies = [["☀️ Güneş","Birleşme +10 puan"],["🌧️ Yağmur","Her sıra +1 🥕"],["❄️ Kar","Kar tanesi +15 puan"],["🌇 Gün batımı","Kombo daha uzun sürer"],["🌙 Gece","Kral 5×5 temizler"]];
 function weather() {
   const sky = state.daily ? state.sky : profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky, header = document.querySelector("header");

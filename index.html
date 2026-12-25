@@ -582,10 +582,13 @@ if (invited) history.replaceState(null, "", location.pathname);
 function begin() {
   if (!document.body.classList.contains("over")) checkEnd();
   if (document.body.classList.contains("over")) return;
-  if (invited && mine) return dailyPanel();
-  if (mine) return;
-  wardrobe();
-  if (invited) panel.addEventListener("close", dailyPanel, { once: true });
+  // Pencereler sırayla: biri kapanınca öteki açılır.
+  const queue = [!mine && wardrobe, profile.sorry && apology, invited && dailyPanel].filter(Boolean), next = () => {
+    if (!queue.length) return;
+    queue.shift()();
+    panel.addEventListener("close", next, { once: true });
+  };
+  next();
 }
 draw();
 drawMute();
