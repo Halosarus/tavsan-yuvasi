@@ -12,35 +12,45 @@ function bank(amount) {
   saveProfile();
   return true;
 }
-const skies = ["Güneş","Yağmur","Kar","Gün batımı","Gece"];
-const autoSky = () => Math.floor(Date.now()/120000)%5;
+// Sırası game.js içindeki hava numaralarıyla aynı.
+const skies = [["☀️ Güneş","Birleşme +10 puan"],["🌧️ Yağmur","Her sıra +1 🥕"],["❄️ Kar","Kar tanesi +15 puan"],["🌇 Gün batımı","Kombo daha uzun sürer"],["🌙 Gece","Kral 5×5 temizler"]];
+const announce = (title,text) => fx("say",24,title+"<small>"+text+"</small>");
 function weather() {
-  const sky = profile.sky < 0 ? autoSky() : profile.sky;
-  document.querySelector("header").dataset.sky = sky;
-  weather.shown = sky;
+  const sky = state.daily ? state.sky : profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky, header = document.querySelector("header");
+  const changed = header.dataset.sky !== String(sky);
+  state.sky = sky;
+  snow(state);
+  header.dataset.sky = sky;
   document.body.classList.toggle("night",sky===4);
+  $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
+  if (changed) drawBoard();
 }
-// Hava değişmediyse dokunma: 4. tavşanın açtığı gece kalsın.
-setInterval(() => { if (!document.hidden && profile.sky<0 && weather.shown!==autoSky()) weather(); }, 30000);
+setInterval(() => { if (!document.hidden && !held && !key) weather(); }, 30000);
 weather();
-function available(i) { return state.score>=gates[i][0] && !state["gate"+i]; }
+function available(i) { return !state.daily && state.score>=gates[i][0] && !state["gate"+i]; }
 function updateClub() {
   $("club").textContent = (gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
   $("grove").textContent = decor.slice(0,profile.home).map(d=>d[0]).join("");
+  $("me").innerHTML = avatar();
+  const saved = todaysGame();
+  $("today").textContent = state.daily ? "📅 "+left(state)+" parça kaldı" : saved?.done ? "📅 "+saved.score+" ✓" : "📅 Günün Yuvası";
+  $("restart").textContent = state.daily ? "↩" : "↻";
+  $("restart").setAttribute("aria-label",state.daily ? "Kendi oyununa dön" : "Yeniden başla");
 }
 addEventListener("storage", updateClub);
-const saveBoard = () => { store.set("oyun",state); draw(); };
+const saveBoard = () => { saveGame(); draw(); };
 function offerRevive() {
   const btn = $("revive");
-  btn.hidden = !!state.revived;
+  btn.hidden = !!state.revived || !!state.daily;
   btn.disabled = balance()<10;
   btn.textContent = "Devam et · 10 🥕 ("+balance()+" var)";
 }
 $("revive").onclick = () => {
-  if (state.revived || !isOver(state) || !bank(-10)) return;
+  if (state.revived || state.daily || !isOver(state) || !bank(-10)) return;
   state.revived = true;
   state.board.fill(null,16,48);
   state.tray = deal(state.board);
+  snow(state);
   document.body.classList.remove("over");
   $("end").close();
   saveBoard();
@@ -63,8 +73,8 @@ function music() {
 }
 document.addEventListener("visibilitychange",music);
 addEventListener("click",music,{once:true});
-function show(content) {
-  panel.innerHTML = '<div class="cap">Yuvam · 🥕 '+balance()+'<button aria-label="Kapat">×</button></div>'+content;
+function show(content, title="Yuvam") {
+  panel.innerHTML = '<div class="cap">'+title+' · 🥕 '+balance()+'<button aria-label="Kapat">×</button></div>'+content;
   panel.querySelector("button").onclick=()=>panel.close();
   if (!panel.open) panel.showModal();
   panel.scrollTop=0;
@@ -73,12 +83,12 @@ function menu() {
   daily(profile);
   const p=profile, next=decor[p.home];
   const badges=[[p.merges>=1,"İlk dost"],[best>=500,"Usta"],[p.crowns>=3,"Efsane"],[p.home===3,"Bahçıvan"]];
-  show(`<section class="hero">${bunny(p.crowns?3:1,"rank"+rank())}
+  show(`<section class="hero">${p.crowns?bunny(3,"rank"+rank()):avatar()}
     <h2>${p.crowns?ranks[rank()]+" Tavşan":"Yavru"} · Seviye ${1+Math.floor(p.xp/500)}</h2>
     ${p.xp%500} / 500 puan · ${p.crowns} taç
     <p>Her taçta gelişir. Kral → Kraliçe → Efsanevi. Taç bonusu 3, 5 ve 7 🥕.</p></section>
     <section><h2>Güçler</h2><div class="actions">
-    <button id="turn">↻ Döndür<br>1 🥕</button><button id="mix">🔀 Dağıt<br>4 🥕</button><button id="bomb">💥 Patlat<br>6 🥕</button></div></section>
+    <button id="turn">↻ Döndür<br>1 🥕</button><button id="mix">🔀 Dağıt<br>4 🥕</button><button id="bomb">💥 Patlat<br>6 🥕</button></div>${state.daily?"<p>Günün Yuvası’nda güçler kapalı; herkes eşit oynar.</p>":""}</section>
     <section><h2>Günlük görevler</h2>${missions.map(([name,n],i)=>`<p>${name} · ${Math.min(n,p.counts[i])}/${n}<b>${p.paid[i]?"✓ Alındı":"+5 🥕"}</b></p>`).join("")}
     <p>Ödüller otomatik eklenir. Gece yarısı yenilenir.</p></section>
     <section><h2>Bahçem · ${p.home}/3</h2><p>Birleşme +1, temizlenen sıra +2 🥕. Kaçış ile aynı tarayıcıda ortak. İlk geçişte Kaçış bakiyen eklenir.</p>
@@ -86,10 +96,11 @@ function menu() {
     <section><h2>Gizli geçitler</h2>${gates.map(([n,name],i)=>`<button id="gate${i}" ${available(i)?"":"disabled"}>${state["gate"+i]?"✓":available(i)?"🌀":"🔒"} ${name} · ${n} puan</button>`).join("")}
     <p>2500 puanda Tavşan Kaçışı’na geçersin.</p></section>
     <section><h2>Rozetler</h2>${badges.map(([ok,name])=>`<p>${name}<b>${ok?"🏅":"🔒"}</b></p>`).join("")}</section>
-    <section><h2>Çayır ve ses</h2><label>Hava<select id="sky">${["Otomatik",...skies].map((s,i)=>`<option value="${i-1}" ${p.sky===i-1?"selected":""}>${s}</option>`).join("")}</select></label>
+    <section><h2>Çayır ve ses</h2><label>Hava<select id="sky" ${state.daily?"disabled":""}>${["Otomatik",...skies.map(s=>s[0])].map((s,i)=>`<option value="${i-1}" ${p.sky===i-1?"selected":""}>${s}</option>`).join("")}</select></label>
+    ${skies.map(([name,rule])=>`<p>${name}<b>${rule}</b></p>`).join("")}
     <label>Müzik<input id="music" type="range" value="${p.music}"></label>
     <label>Efektler<input id="effects" type="range" value="${p.effects}"></label>${muted?"Ana ses kapalı 🔇":""}</section>`);
-  $("sky").onchange=e=>{p.sky=+e.target.value; saveProfile(); weather();};
+  $("sky").onchange=e=>{p.sky=+e.target.value; saveProfile(); weather(); saveGame();};
   for (const id of ["music","effects"]) $(id).onchange=e=>{
     p[id]=+e.target.value; saveProfile();
     if(id==="music") music(); else sound([440,660]);
@@ -99,14 +110,75 @@ function menu() {
     $("plant").disabled=balance()<next[2];
     $("plant").onclick=()=>{if(bank(-next[2])){p.home++; saveProfile(); updateClub(); menu();}};
   }
-  $("mix").disabled=balance()<4;
+  $("mix").disabled=state.daily || balance()<4;
   $("mix").onclick=()=>power(4,()=>state.tray=deal(state.board));
-  $("turn").disabled=balance()<1;
+  $("turn").disabled=state.daily || balance()<1;
   $("turn").onclick=()=>choose(false);
-  $("bomb").disabled=balance()<6 || !state.board.some(Boolean);
+  $("bomb").disabled=state.daily || balance()<6 || !state.board.some(Boolean);
   $("bomb").onclick=()=>choose(true);
 }
-$("club").onclick=()=>{if (!held && !$("warp") && !document.body.classList.contains("over")) menu();};
+const calm = open => () => { if (!held && !$("warp") && !document.body.classList.contains("over")) open(); };
+$("club").onclick=calm(menu);
+$("me").onclick=calm(()=>wardrobe());
+$("today").onclick=calm(dailyPanel);
+
+// Kendi tavşanın ve dolabı
+const crops={bas:"3 0 34 20",yuz:"5 15 30 20",boyun:"6 29 28 17",sirt:"0 22 40 24"}; // rafta kıyafetin kendisi büyük görünsün
+function wardrobe(note="") {
+  const first=!profile.me, me=profile.me || {color:0,own:[],on:{}};
+  show(`<section class="hero">${avatar("",me)}<h2>${first?"Tavşanını seç":furs[me.color][0]}</h2>${first?"Rengini sonra da değiştirebilirsin.":"Rengi değiştirmek ücretsiz."}</section>
+    <section><div class="furs">${furs.map(([name],i)=>`<button data-fur="${i}" aria-pressed="${!first&&i===me.color}">${avatar("",{color:i,on:{}})}${name}</button>`).join("")}</div></section>
+    ${first?"":`<section><h2>Kıyafetler</h2><div class="shop">${Object.entries(outfits).map(([id,[name,price,slot]])=>{
+      const own=me.own.includes(id), on=me.on[slot]===id;
+      return `<button data-wear="${id}" aria-pressed="${on}"><svg class="bn" viewBox="${crops[slot]}" aria-hidden="true"><use href="#${id==="tac"?"crown":"o-"+id}" width="40" height="40"/></svg>${name}<b>${on?"Çıkar":own?"Giy":price+" 🥕"}</b></button>`;
+    }).join("")}</div><p aria-live="polite">${note||"Sıra temizle, tavşan birleştir ve görevleri yap: havuç kazanırsın."}</p></section>`}`, first?"Hoş geldin":"Dolabım");
+  panel.querySelectorAll("[data-fur]").forEach(b=>b.onclick=()=>{
+    me.color=+b.dataset.fur; profile.me=me; saveProfile(); updateClub(); sound([440,660]); wardrobe();
+  });
+  panel.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.wear, [name,price]=outfits[id], owned=me.own.includes(id), top=panel.scrollTop;
+    const ok=wear(me,id,n=>bank(-n));
+    saveProfile(); updateClub(); sound(ok?[523,784]:[220]);
+    wardrobe(!ok?name+" için "+(price-balance())+" 🥕 daha gerekiyor.":owned?"":name+" artık senin!");
+    panel.scrollTop=top;
+    panel.querySelector(`[data-wear="${id}"]`).focus({preventScroll:true});
+  });
+}
+
+// Günün Yuvası: herkese aynı tahta, aynı parçalar, tek deneme
+const dayNumber=(d=new Date())=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+function todaysGame() { const s=store.get("gunluk"); return s?.daily===dayNumber() ? s : null; }
+const left=s=>s.tray.filter(Boolean).length+s.queue.length;
+const dayName=n=>new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100).toLocaleDateString("tr-TR",{day:"numeric",month:"long"});
+const dailyStats=s=>`👑 ${s.kings||0} · 🐇 ${s.merges||0} birleşme · ${DAILY_PIECES-left(s)}/${DAILY_PIECES} parça`;
+let ownGame=null; // depolama kapalıysa da kendi oyunu kaybolmasın
+function enterDaily() {
+  ownGame=state;
+  state=todaysGame() || dailyGame(dayNumber());
+  state.open=true;
+  panel.close(); weather(); saveBoard(); checkEnd();
+}
+function leaveDaily() {
+  state.open=false; saveGame();
+  state=ownGame || savedGame();
+  weather(); saveBoard(); checkEnd();
+}
+function dailyPanel() {
+  const s=state.daily?state:todaysGame(), day=s?s.daily:dayNumber();
+  show(`<section class="hero">${avatar()}<h2>${dayName(day)}</h2>${s?.done?`<output>${s.score}</output>${dailyStats(s)}`:"Bugün herkes aynı tahtada, aynı parçalarla oynuyor."}</section>
+    <section>${s?.done?"<p>Yeni bulmaca gece yarısı gelir.</p>":`<p>${DAILY_PIECES} parça, tek deneme. Güçler kapalı.</p><p>Bugünün havası <b>${skies[(s||dailyGame(day)).sky].join(" · ")}</b></p><p>Kendi oyunun olduğu gibi bekler.</p>`}
+    <button id="go">${s?.done?"Sonucu paylaş":state.daily?"Kendi oyununa dön":s?"Devam et":"Başla"}</button></section>`,"Günün Yuvası");
+  $("go").onclick=()=>s?.done?share(s,$("go")):state.daily?(panel.close(),leaveDaily()):enterDaily();
+}
+async function share(s,btn) {
+  const text=`🐇 Günün Yuvası · ${dayName(s.daily)}\n${s.score} puan · 👑 ${s.kings||0} · 🐇 ${s.merges||0}\nBeni geçebilir misin?\n${location.origin+location.pathname}#gunun-yuvasi`;
+  try {
+    if (navigator.share) return await navigator.share({text});
+  } catch(e) { if (e.name==="AbortError") return; }
+  try { await navigator.clipboard.writeText(text); btn.textContent="Kopyalandı ✓"; }
+  catch { prompt("Sonucunu kopyala:",text.replace(/\n/g," ")); }
+}
+$("share").onclick=()=>share(state,$("share"));
 function power(cost,apply) {
   if (!bank(-cost)) return menu();
   apply();

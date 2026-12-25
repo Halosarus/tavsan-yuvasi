@@ -30,4 +30,23 @@ function rotatePiece(piece) {
   const last = Math.max(...piece.cells.map(([y]) => y));
   piece.cells = piece.cells.map(([y,x]) => [x,last-y]);
 }
-if (typeof module !== "undefined") module.exports = { daily, progress, rotatePiece };
+// Kendi tavşanın: [ad, kürk, göz, göz parıltısı]
+const furs = [["Pamuk", "#fff", "#3a2230", "#fff"], ["Gece", "#35303f", "#fff", "#35303f"], ["Duman", "#a9adb8", "#2b2733", "#fff"],
+  ["Fındık", "#a66a41", "#2b1810", "#fff"], ["Krem", "#f3d9a8", "#3a2230", "#fff"]];
+// Fiyatlar Kaçış oyunundaki dolapla aynı; cüzdan ortak. Aynı yere tek kıyafet takılır.
+const outfits = { fular: ["Mavi fular", 20, "boyun"], sapka: ["Hasır şapka", 30, "bas"], gozluk: ["Güneş gözlüğü", 40, "yuz"],
+  papyon: ["Papyon", 50, "boyun"], pelerin: ["Pelerin", 80, "sirt"], tac: ["Altın taç", 150, "bas"] };
+// Yoksa alıp giyer, varsa giyer ya da çıkarır. Para yetmezse false.
+function wear(me, id, pay) {
+  const [, price, slot] = outfits[id];
+  if (!me.own.includes(id)) {
+    if (!pay(price)) return false;
+    me.own.push(id);
+  } else if (me.on[slot] === id) {
+    delete me.on[slot];
+    return true;
+  }
+  me.on[slot] = id;
+  return true;
+}
+if (typeof module !== "undefined") module.exports = { daily, progress, rotatePiece, wear };

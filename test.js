@@ -1,6 +1,6 @@
 // Çalıştır: node test.js
 const assert = require("node:assert");
-const { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot } = require("./game.js");
+const { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot, dailyGame, DAILY_PIECES } = require("./game.js");
 
 const game = (cells, piece) => {
   const s = newGame();
@@ -60,6 +60,37 @@ const domino = { cells: [[0, 0], [0, 1]], color: 1, bunny: 0 };
   const s = game([[7, 1], [17, 1]], domino);
   assert.equal(place(s, 0, 1, 0).merges.length, 0);
 }
+{ // hava: güneş birleşmeye puan, kar tanesi puan, gün batımı uzun kombo, gece 5x5 Kral
+  let s = game([[0, 1]], domino); s.sky = 0;
+  assert.equal(place(s, 0, 1, 0).gained, 2 + 20 + 10);
+  s = game([], domino); s.sky = 2; s.flakes = [0, 1, 40];
+  assert.equal(place(s, 0, 0, 0).gained, 2 + 30);
+  assert.ok(s.flakes.length === 3 && s.flakes.includes(40) && s.flakes.every(k => !s.board[k]));
+  s = game([], domino); s.sky = 3; s.combo = 1; s.tray = [domino, domino, domino, domino, domino];
+  for (const i of [0, 1, 2]) place(s, i, i * 2, 0);
+  assert.equal(s.combo, 1); place(s, 3, 6, 0); assert.equal(s.combo, 0);
+  s = game([[19, 1], [26, 2], [9, 0], [45, 0], [63, 0]], domino); s.sky = 4;
+  assert.deepEqual(previewMove(s, 0, 3, 3).cleared.map(x => x.k).sort(), place(s, 0, 3, 3).cleared.map(x => x.k).sort());
+  assert.ok(!s.board[9] && !s.board[45] && s.board[63]);
+}
+{ // Günün Yuvası herkeste aynı, 30 parçada biter, Math.random kullanmaz
+  const random = Math.random;
+  Math.random = () => assert.fail("Günün Yuvası rastgele olmamalı");
+  try {
+    assert.deepEqual(dailyGame(20261226), dailyGame(20261226));
+    assert.notDeepEqual(dailyGame(20261226).tray, dailyGame(20261227).tray);
+    let full = 0;
+    for (let d = 0; d < 200; d++) {
+      const s = dailyGame(20270101 + d); let moves = 0;
+      assert.ok(!isOver(s) && !fullLines(s.board).length);
+      while (!isOver(s)) { const i = s.tray.findIndex(p => p && spots(s.board, p).length); assert.ok(place(s, i, ...spots(s.board, s.tray[i])[0])); moves++; }
+      assert.ok(moves <= DAILY_PIECES); full += moves === DAILY_PIECES;
+    }
+    assert.ok(full > 0);
+    const s = dailyGame(20270101); s.queue = []; s.board.fill(null); for (const i of [0, 1, 2]) { s.board.fill(null); place(s, i, 0, 0); }
+    assert.ok(isOver(s));
+  } finally { Math.random = random; }
+}
 { // oyun sonu
   const s = game([], domino);
   for (let k = 0; k < 64; k++) if ((k + (k >> 3)) % 2) s.board[k] = { color: 0, bunny: 0 };
@@ -95,7 +126,13 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     for (const [, code] of fs.readFileSync(__dirname + "/" + f, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(code);
 }
 {
-  const {progress,daily,rotatePiece} = require("./garden.js");
+  const {progress,daily,rotatePiece,wear} = require("./garden.js");
+  const me={own:[],on:{}}; let money=70;
+  const pay=n=>money>=n&&(money-=n,true);
+  assert.ok(wear(me,"fular",pay)&&wear(me,"papyon",pay));
+  assert.deepEqual([money,me.on.boyun],[0,"papyon"]);
+  assert.equal(wear(me,"tac",pay),false);
+  assert.ok(wear(me,"fular",pay)&&me.on.boyun==="fular"&&wear(me,"fular",pay)&&!me.on.boyun&&me.own.length===2);
   const p={xp:0,merges:0,crowns:0};
   const turn={gained:120,lines:1,merges:[{},{}],king:true};
   assert.equal(progress(p,turn),7);

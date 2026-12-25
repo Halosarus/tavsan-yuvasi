@@ -2,7 +2,7 @@
 #club { border-radius:22px; color:#572f1d; background:#ffdc92; padding:9px 12px; font-size:15px; box-shadow:0 3px #a45726 }
 #panel { width:min(420px,94vw); max-height:86dvh; overflow:auto; padding:0 16px 20px; overscroll-behavior:contain }
 #panel .cap { position:sticky; top:0; background:var(--cream); display:flex; align-items:center; justify-content:space-between; padding:12px 0; z-index:1; font-size:19px }
-#panel button, #revive { margin:4px 0; font-size:15px; padding:10px 8px; border-radius:14px; box-shadow:none }
+#panel button, #revive, #share { margin:4px 0; font-size:15px; padding:10px 8px; border-radius:14px; box-shadow:none }
 #panel .cap button { width:38px; background:#eed9b6; color:inherit }
 #panel section { background:#f4e6c9; border-radius:18px; margin-bottom:10px; padding:12px; text-align:left }
 #panel h2 { font-size:18px; margin-bottom:6px }
@@ -48,4 +48,16 @@ header[data-sky="1"]::after { background:linear-gradient(105deg,transparent 45%,
 .dock .legend { min-width:0; gap:3px; padding:0 }
 .dock .legend svg { min-width:0; width:min(6vw,26px) }
 .dock .legend b { flex:none; margin-left:2px }
-@media(max-width:410px){.dock .legend span,.dock .legend svg:nth-of-type(-n+3){display:none}.dock .legend{font-size:0}.dock .legend svg:nth-of-type(n+4){display:none}.dock .legend::before{content:"Kral Tavşan"; font-size:14px}}
+#today { white-space:nowrap; flex:none; border-radius:22px; color:#2d4a1e; background:#cdeaa8; padding:9px 12px; font-size:15px; box-shadow:0 3px #3f8f2b }
+@media(max-width:370px){#today{padding:8px;font-size:13px}}
+/* Dar ekranda yalnızca "?" kalır; anlatım ona dokununca açılır. */
+@media(max-width:620px),(orientation:landscape) and (max-height:520px){.dock .legend{font-size:0;padding:0 6px}.dock .legend span,.dock .legend svg{display:none}}
+#panel .furs { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:5px }
+#panel .shop { display:grid; grid-template-columns:repeat(3,1fr); gap:6px }
+#panel .furs button, #panel .shop button { display:grid; justify-items:center; gap:4px; margin:0; padding:8px 2px; font-size:12px; line-height:1.15; background:#fff8e8; color:#4a2c20; border:3px solid transparent }
+#panel .furs button[aria-pressed=true], #panel .shop button[aria-pressed=true] { border-color:var(--grass-dark) }
+#panel .furs button { font-size:11px; padding-inline:0 }
+.furs .bn { width:34px; height:34px } .shop .bn { width:52px; height:34px }
+#panel .hero .bn.me { width:92px; height:92px; margin-block:8px 14px }
+#end > .me { margin-bottom:14px }
+#panel output { font-size:40px }
