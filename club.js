@@ -49,7 +49,7 @@ function weather() {
   state.sky = sky;
   snow(state);
   header.dataset.sky = document.body.dataset.sky = sky;
-  document.querySelector('meta[name="theme-color"]').content = ["#8fd3ee","#87acc3","#8ea6ba","#ec9289","#141a42"][sky];
+  document.querySelector('meta[name="theme-color"]').content = ["#8fd3ee","#5d7f99","#8ea6ba","#ec9289","#141a42"][sky];
   document.body.classList.toggle("night",sky===4);
   $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
   if (changed) drawBoard();

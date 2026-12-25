@@ -24,9 +24,9 @@
 @keyframes love2 { from { transform:translateY(2px) rotate(-8deg) } to { transform:translateY(-7px) rotate(8deg) } }
 #grove span { filter:drop-shadow(0 1px 1px #0006) }
 header[data-sky="3"] { background:radial-gradient(60% 46px at 22% 100%,#c98a4a 98%,transparent),radial-gradient(70% 58px at 80% 100%,#b3703f 98%,transparent),linear-gradient(#e8798a,#ffcf7d) }
-header[data-sky="1"] { background:radial-gradient(60% 46px at 22% 100%,#7fa877 98%,transparent),radial-gradient(70% 58px at 80% 100%,#6c9568 98%,transparent),linear-gradient(#7f9db1,#c5d8dc) }
+header[data-sky="1"] { background:radial-gradient(60% 46px at 22% 100%,#6aa86f 98%,transparent),radial-gradient(70% 58px at 80% 100%,#548f62 98%,transparent),linear-gradient(#5d7f99,#a8c6d1) }
 header[data-sky="2"] { background:radial-gradient(60% 46px at 22% 100%,#f4f9fc 98%,transparent),radial-gradient(70% 58px at 80% 100%,#e3eef5 98%,transparent),linear-gradient(#8ea6ba,#d3e0e9) }
-header[data-sky="1"]::after, header[data-sky="2"]::after { content:""; position:absolute; inset:0; pointer-events:none; animation:fall 4s linear infinite; z-index:-1 }
+header[data-sky="1"]::after, header[data-sky="2"]::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:-1 }
 /* Kar: yakın taneler iri ve hızlı, uzaktakiler ufak ve yavaş. Her katman kendi karosunun tam katı kadar kayar ki döngü belli olmasın. */
 header[data-sky="2"]::after { inset:0 -10px; animation:snow 11s linear infinite, sway 3.7s ease-in-out infinite alternate; background:
   radial-gradient(circle at 24px 31px,#fff 1.8px,#fff0 3.4px) 0 0/137px 118px,
@@ -35,28 +35,39 @@ header[data-sky="2"]::after { inset:0 -10px; animation:snow 11s linear infinite,
   radial-gradient(circle at 63px 19px,#fffd 1.3px,#fff0 2.3px) 0 0/89px 74px,
   radial-gradient(circle at 11px 13px,#fffb .7px,#fff0 1.5px) 0 0/53px 47px,
   radial-gradient(circle at 38px 35px,#fff9 .8px,#fff0 1.6px) 0 0/53px 47px }
-header[data-sky="1"]::after { background:linear-gradient(105deg,transparent 45%,#fff9 46% 50%,transparent 51%) 0 0/31px 18px; animation-duration:.6s }
-@keyframes fall { to { background-position:0 90px } }
+/* Yağmur: iki derinlik; damlalar kendi eğimleri yönünde kayar. */
+:root { --rain-near:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='110' height='440' fill='none' stroke='%23dff3ff' stroke-linecap='round'><path d='M4.5 66.4L-5.3 105.4' stroke-width='1.1' opacity='0.35'/><path d='M-2.5 94.5L-5.3 105.4' stroke-width='1.9' opacity='0.35'/><path d='M114.5 66.4L104.7 105.4' stroke-width='1.1' opacity='0.35'/><path d='M107.5 94.5L104.7 105.4' stroke-width='1.9' opacity='0.35'/><path d='M21.1 160.9L14.3 188.1' stroke-width='1.1' opacity='0.47'/><path d='M16.2 180.5L14.3 188.1' stroke-width='1.9' opacity='0.47'/><path d='M28.0 190.8L21.2 218.2' stroke-width='1.1' opacity='0.35'/><path d='M23.1 210.5L21.2 218.2' stroke-width='1.9' opacity='0.35'/><path d='M47.1 363.8L40.0 392.3' stroke-width='1.1' opacity='0.39'/><path d='M42.0 384.3L40.0 392.3' stroke-width='1.9' opacity='0.39'/><path d='M63.6 417.0L54.2 454.5' stroke-width='1.1' opacity='0.44'/><path d='M56.8 444.0L54.2 454.5' stroke-width='1.9' opacity='0.44'/><path d='M63.6 -23.0L54.2 14.5' stroke-width='1.1' opacity='0.44'/><path d='M56.8 4.0L54.2 14.5' stroke-width='1.9' opacity='0.44'/><path d='M82.2 20.5L71.4 63.7' stroke-width='1.1' opacity='0.41'/><path d='M74.4 51.6L71.4 63.7' stroke-width='1.9' opacity='0.41'/><path d='M84.5 51.8L76.5 84.0' stroke-width='1.1' opacity='0.55'/><path d='M78.7 75.0L76.5 84.0' stroke-width='1.9' opacity='0.55'/><path d='M98.7 255.9L89.0 294.7' stroke-width='1.1' opacity='0.43'/><path d='M91.7 283.8L89.0 294.7' stroke-width='1.9' opacity='0.43'/></svg>");
+  --rain-far:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='70' height='280' fill='none' stroke='%23dff3ff' stroke-linecap='round'><path d='M4.8 17.6L1.7 30.2' stroke-width='0.7' opacity='0.27'/><path d='M2.5 26.7L1.7 30.2' stroke-width='1.2' opacity='0.27'/><path d='M74.8 17.6L71.7 30.2' stroke-width='0.7' opacity='0.27'/><path d='M72.5 26.7L71.7 30.2' stroke-width='1.2' opacity='0.27'/><path d='M14.7 119.7L10.9 134.8' stroke-width='0.7' opacity='0.34'/><path d='M12.0 130.6L10.9 134.8' stroke-width='1.2' opacity='0.34'/><path d='M21.5 83.9L16.5 103.8' stroke-width='0.7' opacity='0.36'/><path d='M17.9 98.3L16.5 103.8' stroke-width='1.2' opacity='0.36'/><path d='M28.4 160.8L24.1 178.1' stroke-width='0.7' opacity='0.4'/><path d='M25.3 173.2L24.1 178.1' stroke-width='1.2' opacity='0.4'/><path d='M41.4 80.6L35.9 102.4' stroke-width='0.7' opacity='0.25'/><path d='M37.5 96.3L35.9 102.4' stroke-width='1.2' opacity='0.25'/><path d='M47.4 212.0L44.0 225.5' stroke-width='0.7' opacity='0.32'/><path d='M45.0 221.7L44.0 225.5' stroke-width='1.2' opacity='0.32'/><path d='M52.8 187.1L47.9 206.7' stroke-width='0.7' opacity='0.34'/><path d='M49.3 201.2L47.9 206.7' stroke-width='1.2' opacity='0.34'/><path d='M68.9 87.8L64.2 106.8' stroke-width='0.7' opacity='0.34'/><path d='M65.5 101.4L64.2 106.8' stroke-width='1.2' opacity='0.34'/><path d='M-1.1 87.8L-5.8 106.8' stroke-width='0.7' opacity='0.34'/><path d='M-4.5 101.4L-5.8 106.8' stroke-width='1.2' opacity='0.34'/></svg>");
+  --clouds:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='360' height='76'><g fill='%2393aebf'><ellipse cx='70' cy='4' rx='74' ry='30'/><ellipse cx='150' cy='0' rx='60' ry='24'/><ellipse cx='262' cy='2' rx='82' ry='34'/><ellipse cx='352' cy='0' rx='50' ry='22'/><ellipse cx='-8' cy='0' rx='50' ry='22'/></g><g fill='%23c3d6df'><ellipse cx='52' cy='-2' rx='46' ry='23'/><ellipse cx='98' cy='-4' rx='40' ry='20'/><ellipse cx='236' cy='-2' rx='50' ry='24'/><ellipse cx='290' cy='-5' rx='46' ry='22'/></g></svg>") }
+header[data-sky="1"]::after { background:var(--rain-near) 0 0/110px 440px,var(--rain-far) 0 0/70px 280px; animation:fall .62s linear infinite }
+header[data-sky="1"]::before { opacity:1; background:var(--clouds) 0 0/360px 76px repeat-x; animation:clouds 48s linear infinite }
+header[data-sky="1"] :is(#skyNote,.best) { color:#fff; text-shadow:0 1px 3px #1f3a4d }
+header[data-sky="1"] .turf::before { content:""; position:absolute; inset:-9px 0 auto; height:14px; background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='94' height='14' fill='none' stroke='%23e8f7ff' stroke-width='1.3' stroke-linecap='round'><path d='M10 12q-1-5-4-7M14 12q1-5 4-7M12 11V4M53 13q-1-4-3-6M56 13q1-4 3-6M80 11q-1-5-4-6M84 11q1-5 4-6M82 10V4'/></svg>") 0 0/94px 14px; animation:splash .5s steps(1) infinite }
+@keyframes clouds { to { background-position:360px 0 } }
+@keyframes splash { 0% { opacity:.85; background-position:0 0 } 33% { opacity:.55; background-position:31px 1px } 66% { opacity:.8; background-position:67px 0 } }
+@keyframes fall { to { background-position:-110px 440px,-70px 280px } }
 @keyframes snow { to { background-position:137px 472px,137px 472px,89px 296px,89px 296px,53px 141px,53px 141px } }
 @keyframes sway { from { transform:translateX(-7px) } to { transform:translateX(7px) } }
 /* Hava bütün ekranı boyar: toprak, tahta, çim ve yağış */
-body[data-sky="1"] { --soil:#51626f; --soil-deep:#303c46; --hole:#1d272f; --cell:#2b3943; --frame:#7f98a8 }
+body[data-sky="1"] { --soil:#3f6076; --soil-deep:#1f3446; --hole:#132331; --cell:#203748; --frame:#7cb4cf }
 body[data-sky="2"] { --soil:#8eabc0; --soil-deep:#5d7b93; --hole:#33506a; --cell:#426480; --frame:#eef6fb }
 body[data-sky="3"] { --soil:#b25a45; --soil-deep:#5e2b41; --hole:#41192b; --cell:#58263a; --frame:#ffb067 }
 body[data-sky="4"] { --soil:#34336b; --soil-deep:#181734; --hole:#100f26; --cell:#201f45; --frame:#6f6cc0 }
-[data-sky="1"] .turf { filter:saturate(.6) brightness(.85) }
+[data-sky="1"] .turf { filter:hue-rotate(18deg) saturate(.95) brightness(.88) }
 [data-sky="2"] .turf { filter:grayscale(1) brightness(1.75) }
 [data-sky="3"] .turf { filter:hue-rotate(-45deg) saturate(.9) }
 [data-sky="4"] .turf { filter:brightness(.55) saturate(.8) }
 body::before, body::after { position:fixed; z-index:-1; pointer-events:none }
-body[data-sky="1"]::before, body[data-sky="2"]::before, body[data-sky="2"]::after { content:"" }
-body[data-sky="1"]::before { inset:-54px 0 0; background:linear-gradient(105deg,transparent 45%,#cfe4f052 46% 50%,transparent 51%) 0 0/43px 27px; animation:pour .5s linear infinite }
+body:is([data-sky="1"],[data-sky="2"])::before, body:is([data-sky="1"],[data-sky="2"])::after { content:"" }
+body[data-sky="1"]::before { inset:-440px -110px 0 0; background:var(--rain-near) 0 0/110px 440px; opacity:.6; animation:pour .62s linear infinite }
+body[data-sky="1"]::after { inset:-280px -70px 0 0; background:var(--rain-far) 0 0/70px 280px; opacity:.7; animation:pourfar .72s linear infinite }
 body[data-sky="2"]::before { inset:-118px 0 0 -137px; background:radial-gradient(circle at 24px 31px,#fff 2px,#fff0 3.6px) 0 0/137px 118px,radial-gradient(circle at 101px 84px,#fffd 1.6px,#fff0 3.2px) 0 0/137px 118px; animation:drift 3.4s linear infinite }
 body[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(circle at 17px 62px,#fff9 1.1px,#fff0 2.2px) 0 0/89px 74px,radial-gradient(circle at 63px 19px,#fff8 1.3px,#fff0 2.3px) 0 0/89px 74px; animation:driftfar 4s linear infinite }
-@keyframes pour { to { transform:translate3d(0,54px,0) } }
+@keyframes pour { to { transform:translate3d(-110px,440px,0) } }
+@keyframes pourfar { to { transform:translate3d(-70px,280px,0) } }
 @keyframes drift { to { transform:translate3d(137px,118px,0) } }
 @keyframes driftfar { to { transform:translate3d(89px,74px,0) } }
-@media(prefers-reduced-motion:reduce){header[data-sky]::after,body::before,body::after,.eco::after,.spin,.flap,.fly2,.ripe,.aura path{animation:none!important}}
+@media(prefers-reduced-motion:reduce){header[data-sky]::after,body::before,body::after,header::before,.turf::before,.eco::after,.spin,.flap,.fly2,.ripe,.aura path{animation:none!important}}
 @media(max-width:370px){.legend{gap:2px}.legend svg{width:21px}#club{padding:8px;font-size:13px}}
 .bn.rank1 { --fur:#ffb7e1; --ear:#cf538b }
 .bn.rank2 { --fur:#ffda62; --ear:#aa66df; filter:drop-shadow(0 0 6px #fff) }
@@ -96,12 +107,12 @@ body[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(ci
 /* Tek sıradaki alanlar aynalı ki tepeler birleşsin */
 .tile { position:absolute; inset:0 auto 0 0; z-index:-1 } .tile.turned { transform:scaleX(-1) }
 .tile { background:radial-gradient(70% 60px at 25% 62%,#8fd05f 98%,transparent),radial-gradient(80% 66px at 82% 64%,#7cc251 98%,transparent),linear-gradient(#8fd3ee,#dff5e6 45%,#6fb944 46%,#4f9a35) }
-.eco[data-sky="1"] .tile { background:radial-gradient(70% 60px at 25% 62%,#7fa877 98%,transparent),radial-gradient(80% 66px at 82% 64%,#6c9568 98%,transparent),linear-gradient(#7f9db1,#c5d8dc 45%,#5f9250 46%,#467a3b) }
+.eco[data-sky="1"] .tile { background:var(--clouds) 0 0/360px 76px repeat-x,radial-gradient(70% 60px at 25% 62%,#6aa86f 98%,transparent),radial-gradient(80% 66px at 82% 64%,#548f62 98%,transparent),linear-gradient(#5d7f99,#a8c6d1 45%,#569a5c 46%,#3b7747) }
 .eco[data-sky="2"] .tile { background:radial-gradient(70% 60px at 25% 62%,#f4f9fc 98%,transparent),radial-gradient(80% 66px at 82% 64%,#e3eef5 98%,transparent),linear-gradient(#8ea6ba,#d3e0e9 45%,#eef5fa 46%,#cfdfea) }
 .eco[data-sky="3"] .tile { background:radial-gradient(70% 60px at 25% 62%,#c98a4a 98%,transparent),radial-gradient(80% 66px at 82% 64%,#b3703f 98%,transparent),linear-gradient(#e8798a,#ffcf7d 45%,#a8823c 46%,#7d5e2c) }
 .eco[data-sky="4"] .tile { background:radial-gradient(70% 60px at 25% 62%,#2f5f45 98%,transparent),radial-gradient(80% 66px at 82% 64%,#27523d 98%,transparent),radial-gradient(circle at 12px 6px,#fff 1px,transparent 2px) 0 0/74px 46px,linear-gradient(#141a42,#3d4480 45%,#244a35 46%,#18352a) }
-.eco[data-sky="1"]::after, .eco[data-sky="2"]::after { content:""; position:absolute; inset:-54px 0 0; pointer-events:none; background:linear-gradient(105deg,transparent 45%,#eef8ff80 46% 50%,transparent 51%) 0 0/43px 27px; animation:pour .5s linear infinite }
-.eco[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(circle at 17px 62px,#fff 1.6px,#fff0 3px) 0 0/89px 74px,radial-gradient(circle at 63px 19px,#fffd 1.8px,#fff0 3px) 0 0/89px 74px; animation:driftfar 4s linear infinite }
+.eco[data-sky="1"]::after, .eco[data-sky="2"]::after { content:""; position:absolute; inset:-440px -110px 0 0; z-index:105; pointer-events:none; background:var(--rain-near) 0 0/110px 440px,var(--rain-far) 20px 0/55px 220px; opacity:.85; animation:pour .7s linear infinite }
+.eco[data-sky="2"]::after { opacity:1; inset:-74px 0 0 -89px; background:radial-gradient(circle at 17px 62px,#fff 1.6px,#fff0 3px) 0 0/89px 74px,radial-gradient(circle at 63px 19px,#fffd 1.8px,#fff0 3px) 0 0/89px 74px; animation:driftfar 4s linear infinite }
 #panel .eco .it { position:absolute; margin:0; padding:0; background:none; line-height:1; transform:translateX(-50%); transition:left 1.8s ease-in-out,bottom 1.8s ease-in-out }
 .eco .it span, .eco .it svg { display:block; width:100% } .eco svg, #grove svg, .pic svg, .guests svg { overflow:visible }
 #panel .eco.editing .it { touch-action:none; cursor:grab; transition:none } #panel .eco .it.drag { cursor:grabbing; filter:brightness(1.1) drop-shadow(0 8px 6px #0005) }
