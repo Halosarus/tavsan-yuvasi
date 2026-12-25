@@ -115,3 +115,28 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   for(let i=0;i<4;i++) rotatePiece(piece);
   assert.deepEqual(piece,original);
 }
+{ // sw.js: kayıtlı sürüm bütün kalır, sunucu hatasında ve yavaş sayfada tümüyle kayıttan açılır
+  const on = {}, saved = new Map([["/", "eski"], ["/club.js", "eski"]]), put = [];
+  let net;
+  const cache = { match: async r => saved.get(new URL(r.url).pathname), put: async r => { put.push(r.url); } };
+  require("node:vm").runInNewContext(require("node:fs").readFileSync(__dirname + "/sw.js", "utf8"), {
+    self: { addEventListener: (n, f) => on[n] = f }, caches: { open: async () => cache }, location: { origin: "https://x" }, URL,
+    fetch: r => net(r), setTimeout: f => setTimeout(f, 5)
+  });
+  const ask = (path, ids, mode) => { let out; on.fetch({ request: { url: "https://x" + path, method: "GET", mode }, ...ids, respondWith: p => out = p, waitUntil() {} }); return out; };
+  const ok = { ok: true, clone: () => ok };
+  (async () => {
+    net = async () => ok;
+    assert.equal(await ask("/", { resultingClientId: "a" }, "navigate"), ok);
+    assert.equal(await ask("/club.js", { clientId: "a" }), ok);
+    assert.deepEqual(put, []);
+    net = async () => ({ ok: false });
+    assert.equal(await ask("/club.js", { clientId: "a" }), "eski");
+    net = () => new Promise(() => {});
+    assert.equal(await ask("/", { resultingClientId: "b" }, "navigate"), "eski");
+    net = async () => ok;
+    assert.equal(await ask("/club.js", { clientId: "b" }), "eski");
+    assert.equal(await ask("/baska.png", { clientId: "b" }), ok);
+    assert.deepEqual(put, ["https://x/baska.png"]);
+  })().catch(e => { console.error(e); process.exitCode = 1; });
+}

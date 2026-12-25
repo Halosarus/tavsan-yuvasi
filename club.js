@@ -13,12 +13,15 @@ function bank(amount) {
   return true;
 }
 const skies = ["Güneş","Yağmur","Kar","Gün batımı","Gece"];
+const autoSky = () => Math.floor(Date.now()/120000)%5;
 function weather() {
-  const sky = profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky;
+  const sky = profile.sky < 0 ? autoSky() : profile.sky;
   document.querySelector("header").dataset.sky = sky;
+  weather.shown = sky;
   document.body.classList.toggle("night",sky===4);
 }
-setInterval(() => { if (!document.hidden && profile.sky<0) weather(); }, 30000);
+// Hava değişmediyse dokunma: 4. tavşanın açtığı gece kalsın.
+setInterval(() => { if (!document.hidden && profile.sky<0 && weather.shown!==autoSky()) weather(); }, 30000);
 weather();
 function available(i) { return state.score>=gates[i][0] && !state["gate"+i]; }
 function updateClub() {
@@ -132,8 +135,6 @@ function choose(bomb) {
 }
 function mini(index) {
   if (!available(index)) return;
-  state["gate"+index]=true;
-  saveBoard();
   const pairs=index===1;
   let remaining=pairs?8:5, hits=0, first=null, locked=false;
   const deck=pairs?["🐇","🐇","🥕","🥕","🍓","🍓","🌻","🌻","🍎","🍎","🍄","🍄"]:Array(9).fill("🌱");
@@ -166,6 +167,8 @@ function mini(index) {
     b.textContent="❔";
     b.onclick=()=>{
       if(locked || b.disabled) return;
+      // Geçit ilk kartta harcanır; yalnızca bakıp kapatan hakkını yitirmez.
+      if(!state["gate"+index]) { state["gate"+index]=true; saveBoard(); }
       b.textContent=deck[i];
       if(pairs && first===null){first=i;b.disabled=true;return;}
       locked=true;

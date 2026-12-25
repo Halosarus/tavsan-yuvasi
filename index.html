@@ -98,8 +98,8 @@ main { flex: 1; display: flex; flex-direction: column; align-items: center; just
 @keyframes hint { from { opacity: .35 } to { opacity: .95; transform: scale(1.12) } }
 .over #board > .blk { filter: grayscale(.8) brightness(.75); transition: filter .6s; }
 
-#tray { display: grid; grid-template-columns: repeat(3, 1fr); width: min(100%, calc(var(--s) * 8 + 12px)); height: 118px; }
-#tray button { display: grid; place-items: center; touch-action: none; cursor: grab; --s: 22px; }
+#tray { display: grid; grid-template-columns: repeat(3, 1fr); width: fit-content; min-width: min(100%, calc(var(--s) * 8 + 12px)); height: 118px; }
+#tray button { display: grid; place-items: center; padding: 0; touch-action: none; cursor: grab; --s: min(22px, 6.3vw); }
 #tray .held .piece { opacity: 0; }
 #tray .stuck .piece { opacity: .4; }
 .piece { display: grid; grid-auto-rows: var(--s); grid-auto-columns: var(--s); }
@@ -163,9 +163,12 @@ dialog > svg { width: 120px; height: 120px; margin: -62px auto 0; }
 dialog h1 { font-size: 30px; font-weight: 800; }
 dialog output { display: block; font-size: 58px; font-weight: 800; line-height: 1.1; color: #e2661b; }
 dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18px; background: var(--grass-dark); color: #fff; font-size: 20px; font-weight: 800; box-shadow: 0 4px 0 #2b6a1c; }
-#help { --s: 40px; }
+#endTitle { outline: 0; }
+#help { --s: 40px; max-height: calc(100dvh - 136px); }
+#help[open] { display: flex; flex-direction: column; }
+#help > * { flex: none; }
 #help h1 { font-size: 24px; }
-#help ol { margin: 12px 0 0; padding: 0; list-style: none; text-align: left; font-size: 15px; display: grid; gap: 12px; }
+#help ol { flex: 0 1 auto; min-height: 0; overflow: auto; margin: 12px 0 0; padding: 0 0 6px; list-style: none; text-align: left; font-size: 15px; display: grid; gap: 12px; }
 .demo { display: flex; justify-content: center; align-items: center; gap: 4px; padding: 12px 0 6px; margin-bottom: 5px; border-radius: 14px; background: var(--hole); color: var(--cream); font-size: 24px; }
 .demo > div { width: var(--s); height: var(--s); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -176,14 +179,15 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   .bar { padding: 5px 16px; }
   #score { font-size: 40px; }
   .herd, .carrots { display: none; }
-  main { display: grid; grid-template-columns: auto 330px; gap: 0 24px; place-content: center; padding: 14px 8px 4px; }
+  main { display: grid; grid-template-columns: auto minmax(0, 330px); gap: 0 24px; place-content: center; padding: 14px 8px 4px; }
   #board { grid-row: 1 / 3; }
+  #tray button { --s: min(22px, 3.3vw); }
   #warp p { margin-top: 8px; }
   #start .bn { width: 72px; height: 72px; }
   #start .ios { margin-top: 10px; }
-  #help { width: min(640px, 94vw); }
-  #help > svg { display: none; }
-  #help h1 { padding-top: 16px; }
+  #help { width: min(640px, 94vw); max-height: calc(100dvh - 16px); }
+  #help > svg, #end > svg { display: none; }
+  #help h1, #end h1 { padding-top: 16px; }
   #help ol { grid-template-columns: repeat(3, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .herd .bn, #start .bn, .hint, .love, .king, .grow { animation: none !important } .flee, .slide, .king, .hole i, .fly, .diver { display: none } }
@@ -223,7 +227,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 <dialog id="panel" aria-label="Yuvam"></dialog>
 <dialog id="end" aria-labelledby="endTitle">
   <svg class="bn l1" aria-hidden="true"><use href="#bunny"/></svg>
-  <h1 id="endTitle"></h1><output id="endScore"></output><p id="endBest"></p>
+  <h1 id="endTitle" tabindex="-1" autofocus></h1><output id="endScore"></output><p id="endBest"></p>
   <button id="revive"></button><form method="dialog"><button>Tekrar oyna</button></form>
 </dialog>
 
@@ -272,7 +276,7 @@ for (const event of ["pointerdown", "touchend", "click"])
 document.addEventListener("visibilitychange", () => {
   if (document.hidden || muted || !audio) return;
   unlock();
-  setTimeout(() => { if (audio.state !== "running") $("start").hidden = false; }, 700);
+  setTimeout(() => { if (audio.state !== "running" && !document.querySelector("dialog[open]")) $("start").hidden = false; }, 700);
 });
 function sound(notes, gap = .07) {
   if (!unlock() || !profile.effects) return;
@@ -373,7 +377,7 @@ function play(i, r, c) {
   if (e.king) fx("king", Math.min(Math.max(row(e.at) - 1, 0), 5) * N + Math.min(Math.max(col(e.at) - 1, 0), 5), bunny(KING, "rank"+rank()));
 
   const msg = e.allClear ? "Tertemiz yuva!" : e.king ? ranks[rank()]+" Tavşan!" : state.combo > 1 && e.lines ? `Kombo ×${state.combo}`
-    : e.lines > 1 ? ["Hoppala!", "Süper zıplayış!", "Efsane!"][Math.min(e.lines - 2, 2)] : e.lines ? "Hop!" : e.merges.length ? "Büyüdü!" : "";
+    : e.lines > 1 ? ["Hoppala!", "Süper zıplayış!", "Efsane!"][Math.min(e.lines - 2, 2)] : e.lines ? "Hop!" : e.merges.length ? "Büyüdü!" : reward ? "Görev tamam!" : "";
   if (msg) {
     fx("say", Math.min(Math.max(row(e.at), 1), 6) * N, `${msg}<small>+${e.gained} · 🥕${reward}</small>`);
     herd.classList.add("joy"); setTimeout(() => herd.classList.remove("joy"), 1600);
@@ -397,7 +401,9 @@ function warp() {
     + Array.from({ length: 10 }, (_, i) => `<div class="fly" style="--a:${i * 108 + rand(36)}deg;--d:${1.1 + i * .16}s"><svg><use href="#carrot"/></svg></div>`).join("")
     + `<div class="diver">${bunny(1)}</div><div class="light"></div><p role="status"><b>${state.score} puan!</b>Yuvanın tüneli çiftliğe açıldı</p><button>Burada kal</button>`;
   document.body.append(el);
-  trayEl.inert = true;
+  const page = document.querySelectorAll("header, main");
+  page.forEach(p => p.inert = true);
+  el.lastElementChild.focus();
   const pull = cellEls.map(c => {
     const r = c.getBoundingClientRect();
     return c.animate({ transform: ["none", `translate(${x - r.x - r.width / 2}px, ${y - r.y - r.height / 2}px) rotate(260deg) scale(0)`] },
@@ -406,7 +412,7 @@ function warp() {
   sound([262, 330, 392, 523, 659, 784, 1047, 1319], .16);
   const go = setTimeout(() => location.href = `kacis/#${state.score}`, 5200);
   el.lastElementChild.onclick = () => {
-    clearTimeout(go); pull.forEach(p => p.cancel()); el.remove(); trayEl.inert = false; checkEnd();
+    clearTimeout(go); pull.forEach(p => p.cancel()); el.remove(); page.forEach(p => p.inert = false); checkEnd();
   };
 }
 // Geri tuşuyla dönünce tarayıcı sayfayı ışınlanma anında donmuş gösterebilir.
@@ -427,7 +433,8 @@ function restart() {
   state = newGame(); store.set("oyun", state); draw();
 }
 
-// Sürükleme: parça parmağın üstünde durur ki görünsün.
+// Sürükleme: parça parmağın üstünde durur ki görünsün. Yan ekranda solunda durur, yoksa alt sıralara yetişemez.
+const sideways = matchMedia("(orientation: landscape) and (max-height: 520px)");
 trayEl.addEventListener("pointerdown", ev => {
   const btn = ev.target.closest("button");
   if (!btn || held || ev.button || document.body.classList.contains("over")) return;
@@ -435,14 +442,15 @@ trayEl.addEventListener("pointerdown", ev => {
   el.id = "drag"; el.innerHTML = pieceHTML(piece);
   document.body.append(el);
   btn.classList.add("held");
-  held = { i, piece, el, btn, id: ev.pointerId, lift: ev.pointerType === "mouse" ? 0 : 70, x: ev.clientX, y: ev.clientY, r: -1, c: -1 };
+  held = { i, piece, el, btn, id: ev.pointerId, lift: ev.pointerType === "mouse" ? 0 : 70, side: ev.pointerType !== "mouse" && sideways.matches, x: ev.clientX, y: ev.clientY, r: -1, c: -1 };
   key = null;
   move(ev);
 });
 function move(ev) {
   if (held?.id !== ev.pointerId) return;
   const { el } = held, b = cellEls[0].getBoundingClientRect(), s = b.width + 2;
-  const x = ev.clientX - el.offsetWidth / 2, y = ev.clientY - held.lift - (held.lift ? el.offsetHeight : el.offsetHeight / 2);
+  const x = ev.clientX - (held.side ? el.offsetWidth + 40 : el.offsetWidth / 2);
+  const y = ev.clientY - (held.lift && !held.side ? held.lift + el.offsetHeight : el.offsetHeight / 2);
   el.style.transform = `translate(${x}px, ${y}px)`;
   // Yalnızca dokunmak parçayı alttaki sıraya bırakmasın.
   held.moved ||= Math.hypot(ev.clientX - held.x, ev.clientY - held.y) > 10;
@@ -468,7 +476,8 @@ trayEl.addEventListener("keydown", ev => {
   const i = +btn.dataset.i, piece = state.tray[i];
   if (ev.key === "Escape") { key = null; drawBoard(); }
   else if (ev.key === "Enter" || ev.key === " ") {
-    if (key) { if (play(i, ...key)) { key = null; trayEl.querySelector("button")?.focus(); } else $("live").textContent = "Buraya sığmaz"; }
+    if (key && ev.repeat) {} // basılı tutmak parçayı alır almaz bırakmasın
+    else if (key) { if (play(i, ...key)) { key = null; trayEl.querySelector("button")?.focus(); } else $("live").textContent = "Buraya sığmaz"; }
     else if ((key = spots(state.board, piece)[0] ?? null)) preview(i, ...key);
   } else if (step && key) {
     const h = Math.max(...piece.cells.map(p => p[0])), w = Math.max(...piece.cells.map(p => p[1]));
@@ -529,6 +538,8 @@ herd.addEventListener("click", async ev => {
 $("mute").onclick = () => { muted = !muted; store.set("sessiz", muted); drawMute(); music(); sound([440, 660]); };
 $("restart").onclick = () => { if (!held && !document.body.classList.contains("over") && (!state.score || confirm("Bu oyunu bırakıp yeniden başlayalım mı?"))) restart(); };
 $("how").onclick = () => $("help").showModal();
+// Esc ya da geri tuşu, "Devam et" seçeneği dururken tahtayı silmesin.
+$("end").addEventListener("cancel", ev => { if (!state.revived) ev.preventDefault(); });
 $("end").addEventListener("close", () => { if (document.body.classList.contains("over")) restart(); });
 
 </script>
@@ -557,7 +568,10 @@ function installHint(ua) {
 if (location.protocol === "https:") navigator.serviceWorker?.register("sw.js").then(reg => {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
   // Yeni sürüm inince hemen geç; oyun kayıtlı olduğu için bir şey kaybolmaz.
-  navigator.serviceWorker.addEventListener("controllerchange", () => { if (!held && !$("warp")) location.reload(); });
+  navigator.serviceWorker.addEventListener("controllerchange", () => {
+    if (panel.open) panel.addEventListener("close", () => location.reload(), { once: true }); // mini oyun yarıda kesilmesin
+    else if (!held && !$("warp")) location.reload();
+  });
 });
 </script>
 </body>
