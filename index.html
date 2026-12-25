@@ -213,7 +213,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   <symbol id="carrot" viewBox="0 0 20 34" preserveAspectRatio="xMidYMin"><path d="M3 4Q10-2 17 4Q17 18 10 34Q3 18 3 4Z" fill="#ff8b3d"/><path d="M5 10h5M11 16h4M7 21h4" stroke="#d9661a" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </svg>
 
-<header><div id="grove"></div>
+<header><button id="grove" aria-label="Bahçem"></button>
   <div class="bar">
     <div class="best"><svg aria-hidden="true"><use href="#crown"/></svg><span class="sr">En iyi skor</span><span id="best"></span></div>
     <div id="score" aria-label="Skor"></div>
@@ -249,6 +249,8 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 <script src="game.js"></script>
 <script src="garden.js"></script>
 <script src="outfits.js"></script>
+<script src="eco.js"></script>
+<script src="yard.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const boardEl = $("board"), trayEl = $("tray");
@@ -259,7 +261,7 @@ const pieceHTML = p => `<div class="piece">${p.cells.map(([r, c], i) =>
 
 const avatar = (cls = "", me = mine || { color: 0, on: {} }) => {
   const [, fur, eye, glint] = furs[me.color] || furs[0], put = slot => outfits[me.on[slot]]?.svg || "";
-  return `<svg class="bn me ${cls}" style="--fur:${fur};--eye:${eye};--line:${eye};--glint:${glint}" viewBox="0 0 40 40" aria-hidden="true">${put("sirt")}<use href="#bunny"/>${["boyun", "yuz", "bas", "kulak"].map(put).join("")}</svg>`;
+  return `<svg class="bn me ${cls}" style="--fur:${fur};--eye:${eye};--line:${eye};--glint:${glint}" viewBox="0 0 40 40" aria-hidden="true">${put("sirt")}<use href="#bunny"/>${["boyun", "yuz", "bas", "kulak"].map(put).join("")}${wornSet(me) ? AURA : ""}</svg>`;
 };
 
 // Gizli pencerede depolama hata verebilir; oyun kayıtsız da çalışır.
@@ -377,8 +379,9 @@ function fx(cls, k, html, vars = "") {
 function play(i, r, c) {
   const flakes = state.flakes || [], e = place(state, i, r, c);
   if (!e) return false;
-  const reward = progress(profile, e) + (state.sky === 1 ? e.lines : 0); // yağmurda havuç bol
-  bank(reward);
+  const reward = earn(profile, progress(profile, e) + (state.sky === 1 ? e.lines : 0) + (wornSet(mine) ? e.lines : 0)); // yağmur ve tam takım: sıra başına bir havuç daha
+  ecoMove(profile.eco, profile.yard, e, state.sky);
+  bank(reward + takeGift());
   if (!state.daily) store.set("rekor", best = Math.max(best, state.score));
   saveGame();
   draw();

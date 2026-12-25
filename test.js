@@ -126,11 +126,17 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     for (const [, code] of fs.readFileSync(__dirname + "/" + f, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(code);
 }
 {
-  const {progress,daily,rotatePiece} = require("./garden.js"), {outfits,wear} = require("./outfits.js");
+  const {progress,daily,rotatePiece,earn} = require("./garden.js"), {outfits,sets,wornSet,wear} = require("./outfits.js");
+  const purse={}; let got=0; for(let i=0;i<100;i++) got+=earn(purse,1);
+  assert.equal(got,120); assert.equal(earn(purse,0),0); assert.equal(earn({},5),6);
   const me={own:[],on:{}}; let money=600;
   const byShelf=Object.groupBy(Object.values(outfits),o=>o.slot);
-  assert.ok(Object.keys(outfits).length>=50);
-  for(const shelf of Object.values(byShelf)) shelf.forEach((o,i)=>{assert.equal(o.price,200*2**i);assert.ok(o.svg&&!/NaN|undefined/.test(o.svg));});
+  assert.equal(Object.keys(outfits).length,100);
+  assert.ok(sets.every(s=>s.ids.length===5&&s.ids.every(id=>outfits[id].price===s.price)));
+  const full={on:Object.fromEntries(sets[2].ids.map(id=>[outfits[id].slot,id]))};
+  assert.equal(wornSet(full),sets[2]); full.on.bas="bere"; assert.equal(wornSet(full),undefined); assert.ok(!wornSet(null));
+  for(const o of Object.values(outfits)) assert.ok(!/NaN|undefined/.test(o.svg));
+  for(const shelf of Object.values(byShelf)) shelf.slice(0,10).forEach((o,i)=>{assert.equal(o.price,200*2**i);assert.ok(o.svg&&!/NaN|undefined/.test(o.svg));});
   const pay=n=>money>=n&&(money-=n,true);
   assert.ok(wear(me,"fular",pay)&&wear(me,"papyon",pay));
   assert.deepEqual([money,me.on.boyun],[0,"papyon"]);
@@ -154,6 +160,26 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   const original=structuredClone(piece);
   for(let i=0;i<4;i++) rotatePiece(piece);
   assert.deepEqual(piece,original);
+}
+{ // Bahçe: her halka işe yarar, değerler sınırda kalır, konuk bir kez hediye bırakır, uzun ara 8 saatle sınırlı
+  const E = require("./eco.js"), all = [...Array(17).keys()], yardOf = kinds => kinds.map(k => ({ k, x: 0, y: 0 }));
+  const run = list => {
+    const e = E.newEco(0), garden = yardOf(list); let food = 0;
+    for (let k = 0; k < 6000; k++) {
+      E.ecoMove(e, garden, { lines: k % 5 ? 0 : 1, merges: k % 6 ? [] : [1], king: k % 200 === 0 }, Math.floor(k / 3) % 5);
+      food += e.basket; e.basket = 0;
+      for (const v of [e.water, e.soil, e.litter, ...garden.map(o => o.g ?? 0)]) assert.ok(v >= 0 && v <= 100);
+      assert.ok(e.pests >= 0 && e.pests <= 20 && e.log.length <= 5);
+    }
+    return { food, e };
+  };
+  const full = run(all);
+  for (const missing of [[1], [5, 7], [9]]) assert.ok(run(all.filter(i => !missing.includes(i))).food < full.food * .85, "eksik halka: " + missing);
+  assert.equal(new Set(full.e.seen).size, full.e.seen.length);
+  assert.equal(full.e.gift, full.e.seen.reduce((s, i) => s + (i === 11 ? 250 : 25), 0));
+  const e = E.newEco(0); let n = 0;
+  E.ecoCatchUp(e, yardOf(all), 30 * 864e5, () => (n++, 0)); assert.equal(n, 48); assert.equal(e.t, 30 * 864e5);
+  E.ecoCatchUp(e, yardOf(all), 0, () => assert.fail("saat geri alınınca ilerlemez")); assert.equal(e.t, 0);
 }
 { // sw.js: kayıtlı sürüm bütün kalır, sunucu hatasında ve yavaş sayfada tümüyle kayıttan açılır
   const on = {}, saved = new Map([["/", "eski"], ["/club.js", "eski"]]), put = [];
