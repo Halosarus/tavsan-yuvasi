@@ -1,4 +1,10 @@
 const profile = {xp:0, merges:0, crowns:0, home:0, effects:100, music:0, sky:-1, ...store.get("bahce")};
+// Bahçe eskiden yalnızca sırayla dolan bir sayıydı.
+profile.garden ??= decor.slice(0,profile.home).map((_,i)=>i);
+// Tavşanın ve dolabı Kaçış oyunuyla ortak: {color, own:[kimlik], on:{yer:kimlik}}
+let mine = store.get("yuva.dolap") || profile.me || null;
+const saveMine = () => store.set("yuva.dolap", mine);
+if (profile.me) { saveMine(); delete profile.me; }
 const panel = $("panel");
 const rank = () => Math.min(2, Math.max(0,profile.crowns-1));
 const saveProfile = () => store.set("bahce", profile);
@@ -14,13 +20,13 @@ function bank(amount) {
 }
 // Sırası game.js içindeki hava numaralarıyla aynı.
 const skies = [["☀️ Güneş","Birleşme +10 puan"],["🌧️ Yağmur","Her sıra +1 🥕"],["❄️ Kar","Kar tanesi +15 puan"],["🌇 Gün batımı","Kombo daha uzun sürer"],["🌙 Gece","Kral 5×5 temizler"]];
-const announce = (title,text) => fx("say",24,title+"<small>"+text+"</small>");
 function weather() {
   const sky = state.daily ? state.sky : profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky, header = document.querySelector("header");
   const changed = header.dataset.sky !== String(sky);
   state.sky = sky;
   snow(state);
-  header.dataset.sky = sky;
+  header.dataset.sky = document.body.dataset.sky = sky;
+  document.querySelector('meta[name="theme-color"]').content = ["#8fd3ee","#87acc3","#8ea6ba","#ec9289","#141a42"][sky];
   document.body.classList.toggle("night",sky===4);
   $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
   if (changed) drawBoard();
@@ -30,14 +36,14 @@ weather();
 function available(i) { return !state.daily && state.score>=gates[i][0] && !state["gate"+i]; }
 function updateClub() {
   $("club").textContent = (gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
-  $("grove").textContent = decor.slice(0,profile.home).map(d=>d[0]).join("");
+  $("grove").innerHTML = profile.garden.map(i=>`<span>${decor[i][0]}</span>`).join("");
   $("me").innerHTML = avatar();
   const saved = todaysGame();
   $("today").textContent = state.daily ? "📅 "+left(state)+" parça kaldı" : saved?.done ? "📅 "+saved.score+" ✓" : "📅 Günün Yuvası";
   $("restart").textContent = state.daily ? "↩" : "↻";
   $("restart").setAttribute("aria-label",state.daily ? "Kendi oyununa dön" : "Yeniden başla");
 }
-addEventListener("storage", updateClub);
+addEventListener("storage", () => { mine = store.get("yuva.dolap") || mine; updateClub(); });
 const saveBoard = () => { saveGame(); draw(); };
 function offerRevive() {
   const btn = $("revive");
@@ -81,8 +87,8 @@ function show(content, title="Yuvam") {
 }
 function menu() {
   daily(profile);
-  const p=profile, next=decor[p.home];
-  const badges=[[p.merges>=1,"İlk dost"],[best>=500,"Usta"],[p.crowns>=3,"Efsane"],[p.home===3,"Bahçıvan"]];
+  const p=profile;
+  const badges=[[p.merges>=1,"İlk dost"],[best>=500,"Usta"],[p.crowns>=3,"Efsane"],[p.garden.length>=3,"Bahçıvan"]];
   show(`<section class="hero">${p.crowns?bunny(3,"rank"+rank()):avatar()}
     <h2>${p.crowns?ranks[rank()]+" Tavşan":"Yavru"} · Seviye ${1+Math.floor(p.xp/500)}</h2>
     ${p.xp%500} / 500 puan · ${p.crowns} taç
@@ -91,8 +97,8 @@ function menu() {
     <button id="turn">↻ Döndür<br>1 🥕</button><button id="mix">🔀 Dağıt<br>4 🥕</button><button id="bomb">💥 Patlat<br>6 🥕</button></div>${state.daily?"<p>Günün Yuvası’nda güçler kapalı; herkes eşit oynar.</p>":""}</section>
     <section><h2>Günlük görevler</h2>${missions.map(([name,n],i)=>`<p>${name} · ${Math.min(n,p.counts[i])}/${n}<b>${p.paid[i]?"✓ Alındı":"+5 🥕"}</b></p>`).join("")}
     <p>Ödüller otomatik eklenir. Gece yarısı yenilenir.</p></section>
-    <section><h2>Bahçem · ${p.home}/3</h2><p>Birleşme +1, temizlenen sıra +2 🥕. Kaçış ile aynı tarayıcıda ortak. İlk geçişte Kaçış bakiyen eklenir.</p>
-    ${next?`<button id="plant">${next[0]} ${next[1]} · ${next[2]} 🥕</button>`:"🌷 🍄 🌳 Bahçen tamamlandı!"}</section>
+    <section><h2>Bahçem · ${p.garden.length}/${decor.length}</h2><p>Birleşme +1, temizlenen sıra +2 🥕. Kaçış ile aynı tarayıcıda ortak. İlk geçişte Kaçış bakiyen eklenir.</p>
+    <div class="shop">${decor.map(([icon,name,price],i)=>`<button data-plant="${i}" ${p.garden.includes(i)?'aria-pressed="true" disabled':balance()<price?"disabled":""}><i>${icon}</i>${name}<b>${p.garden.includes(i)?"✓ Bahçende":tl(price)+" 🥕"}</b></button>`).join("")}</div></section>
     <section><h2>Gizli geçitler</h2>${gates.map(([n,name],i)=>`<button id="gate${i}" ${available(i)?"":"disabled"}>${state["gate"+i]?"✓":available(i)?"🌀":"🔒"} ${name} · ${n} puan</button>`).join("")}
     <p>2500 puanda Tavşan Kaçışı’na geçersin.</p></section>
     <section><h2>Rozetler</h2>${badges.map(([ok,name])=>`<p>${name}<b>${ok?"🏅":"🔒"}</b></p>`).join("")}</section>
@@ -106,10 +112,11 @@ function menu() {
     if(id==="music") music(); else sound([440,660]);
   };
   gates.forEach((_,i)=>$("gate"+i).onclick=()=>mini(i));
-  if(next) {
-    $("plant").disabled=balance()<next[2];
-    $("plant").onclick=()=>{if(bank(-next[2])){p.home++; saveProfile(); updateClub(); menu();}};
-  }
+  panel.querySelectorAll("[data-plant]").forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.plant, top=panel.scrollTop;
+    if(!bank(-decor[i][2])) return;
+    p.garden.push(i); saveProfile(); updateClub(); sound([523,784]); menu(); panel.scrollTop=top;
+  });
   $("mix").disabled=state.daily || balance()<4;
   $("mix").onclick=()=>power(4,()=>state.tray=deal(state.board));
   $("turn").disabled=state.daily || balance()<1;
@@ -117,31 +124,38 @@ function menu() {
   $("bomb").disabled=state.daily || balance()<6 || !state.board.some(Boolean);
   $("bomb").onclick=()=>choose(true);
 }
+const tl=n=>n.toLocaleString("tr-TR");
 const calm = open => () => { if (!held && !$("warp") && !document.body.classList.contains("over")) open(); };
 $("club").onclick=calm(menu);
 $("me").onclick=calm(()=>wardrobe());
 $("today").onclick=calm(dailyPanel);
 
 // Kendi tavşanın ve dolabı
-const crops={bas:"3 0 34 20",yuz:"5 15 30 20",boyun:"6 29 28 17",sirt:"0 22 40 24"}; // rafta kıyafetin kendisi büyük görünsün
+let shelf=0;
 function wardrobe(note="") {
-  const first=!profile.me, me=profile.me || {color:0,own:[],on:{}};
+  const first=!mine, me=mine || {color:0,own:[],on:{}}, [slot,,crop,items]=shelves[shelf];
   show(`<section class="hero">${avatar("",me)}<h2>${first?"Tavşanını seç":furs[me.color][0]}</h2>${first?"Rengini sonra da değiştirebilirsin.":"Rengi değiştirmek ücretsiz."}</section>
     <section><div class="furs">${furs.map(([name],i)=>`<button data-fur="${i}" aria-pressed="${!first&&i===me.color}">${avatar("",{color:i,on:{}})}${name}</button>`).join("")}</div></section>
-    ${first?"":`<section><h2>Kıyafetler</h2><div class="shop">${Object.entries(outfits).map(([id,[name,price,slot]])=>{
-      const own=me.own.includes(id), on=me.on[slot]===id;
-      return `<button data-wear="${id}" aria-pressed="${on}"><svg class="bn" viewBox="${crops[slot]}" aria-hidden="true"><use href="#${id==="tac"?"crown":"o-"+id}" width="40" height="40"/></svg>${name}<b>${on?"Çıkar":own?"Giy":price+" 🥕"}</b></button>`;
+    ${first?"":`<section><h2>Kıyafetler · ${me.own.length}/${Object.keys(outfits).length}</h2>
+    <div class="tabs">${shelves.map(([,name],i)=>`<button data-shelf="${i}" aria-pressed="${i===shelf}">${name}</button>`).join("")}</div>
+    <div class="shop">${Object.keys(items).map(id=>{
+      const {name,price,svg}=outfits[id], own=me.own.includes(id), on=me.on[slot]===id;
+      return `<button data-wear="${id}" aria-pressed="${on}"><svg class="bn" viewBox="${crop}" aria-hidden="true">${svg}</svg>${name}<b>${on?"Çıkar":own?"Giy":tl(price)+" 🥕"}</b></button>`;
     }).join("")}</div><p aria-live="polite">${note||"Sıra temizle, tavşan birleştir ve görevleri yap: havuç kazanırsın."}</p></section>`}`, first?"Hoş geldin":"Dolabım");
-  panel.querySelectorAll("[data-fur]").forEach(b=>b.onclick=()=>{
-    me.color=+b.dataset.fur; profile.me=me; saveProfile(); updateClub(); sound([440,660]); wardrobe();
-  });
-  panel.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
-    const id=b.dataset.wear, [name,price]=outfits[id], owned=me.own.includes(id), top=panel.scrollTop;
-    const ok=wear(me,id,n=>bank(-n));
-    saveProfile(); updateClub(); sound(ok?[523,784]:[220]);
-    wardrobe(!ok?name+" için "+(price-balance())+" 🥕 daha gerekiyor.":owned?"":name+" artık senin!");
+  const again=(pick,text)=>{
+    const top=panel.scrollTop;
+    updateClub(); wardrobe(text);
     panel.scrollTop=top;
-    panel.querySelector(`[data-wear="${id}"]`).focus({preventScroll:true});
+    panel.querySelector(pick).focus({preventScroll:true});
+  };
+  panel.querySelectorAll("[data-fur]").forEach(b=>b.onclick=()=>{
+    me.color=+b.dataset.fur; mine=me; saveMine(); sound([440,660]); again(`[data-fur="${me.color}"]`);
+  });
+  panel.querySelectorAll("[data-shelf]").forEach(b=>b.onclick=()=>{ shelf=+b.dataset.shelf; again(`[data-shelf="${shelf}"]`); });
+  panel.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.wear, {name,price}=outfits[id], owned=me.own.includes(id), ok=wear(me,id,n=>bank(-n));
+    saveMine(); sound(ok?[523,784]:[220]);
+    again(`[data-wear="${id}"]`, !ok?name+" için "+tl(price-balance())+" 🥕 daha gerekiyor.":owned?"":name+" artık senin!");
   });
 }
 

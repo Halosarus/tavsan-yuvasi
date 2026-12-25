@@ -17,8 +17,8 @@
 <style>
 :root {
   --top: env(safe-area-inset-top, 0px); --bottom: env(safe-area-inset-bottom, 0px);
-  --s: min(calc((100vw - 36px) / 8), calc((100dvh - 332px - var(--top) - var(--bottom)) / 8), 58px);
-  --soil: #6b4430; --soil-deep: #4a2c20; --hole: #341d15; --cell: #432619;
+  --s: min(calc((100vw - 36px) / 8), calc((100dvh - 352px - var(--top) - var(--bottom)) / 8), 58px);
+  --soil: #7b4d34; --soil-deep: #553222; --hole: #3a2017; --cell: #4c2c1d; --frame: #9a6444;
   --cream: #fff4dc; --grass: #5fb43a; --grass-dark: #3f8f2b; --ink: #2d4a1e;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -81,7 +81,7 @@ header::before { content: ""; position: absolute; inset: 0; z-index: -1; opacity
 /* Yuva */
 main { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; padding: 38px 0 calc(8px + var(--bottom)); min-height: 0; }
 #board { position: relative; display: grid; grid-template: repeat(8, var(--s)) / repeat(8, var(--s)); padding: 6px; border-radius: 20px;
-  background: var(--hole); box-shadow: 0 0 0 4px #85573d, inset 0 5px 12px #0008; touch-action: none; }
+  background: var(--hole); box-shadow: 0 0 0 4px var(--frame), inset 0 5px 12px #0008; touch-action: none; }
 #board > .cell { margin: 1px; }
 .cell { border-radius: 22%; background: var(--cell); }
 .blk { position: relative; border-radius: 22%; background: var(--c); display: grid; place-items: center;
@@ -210,11 +210,6 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
     <path d="M18.2 28h3.6L20 30z" fill="#e8577e"/><path d="M16.8 31.2q1.6 1.9 3.2 0q1.6 1.9 3.2 0" fill="none" stroke="var(--line)" stroke-width="1.1" stroke-linecap="round"/>
   </symbol>
   <symbol id="crown" viewBox="0 0 40 40" overflow="visible"><path d="M10 17L8 5l7 5 5-8 5 8 7-5-2 12q-10-3-20 0z" fill="#ffd23e" stroke="#d98a12" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20" cy="11.5" r="1.8" fill="#f2628f"/></symbol>
-  <symbol id="o-pelerin" viewBox="0 0 40 40" overflow="visible"><path d="M8 25Q-1 36 1 42Q20 46 39 42Q41 36 32 25z" fill="#d8433b"/></symbol>
-  <symbol id="o-fular" viewBox="0 0 40 40" overflow="visible"><path d="M26 38l5 7-7-1z" fill="#2f78b8"/><path d="M8 34Q20 41 32 34L31 38Q20 44 9 38z" fill="#3b8fd6"/></symbol>
-  <symbol id="o-papyon" viewBox="0 0 40 40" overflow="visible"><path d="M20 38l-8-4v8zM20 38l8-4v8z" fill="#8a4fd0"/><circle cx="20" cy="38" r="2" fill="#6a35ab"/></symbol>
-  <symbol id="o-sapka" viewBox="0 0 40 40" overflow="visible"><path d="M12 15Q12 5 20 5T28 15z" fill="#f0c766"/><ellipse cx="20" cy="15.5" rx="15" ry="3.4" fill="#e3b24a"/><path d="M12 13.5Q20 16 28 13.5V11Q20 13.5 12 11z" fill="#d8433b"/><circle cx="26" cy="12.5" r="2.3" fill="#fff"/><circle cx="26" cy="12.5" r=".9" fill="#f7c637"/></symbol>
-  <symbol id="o-gozluk" viewBox="0 0 40 40" overflow="visible"><path d="M6.5 23.5h27" stroke="#1f1b2b" stroke-width="1.4"/><rect x="9" y="22" width="9.5" height="6.5" rx="3" fill="#1f1b2b" stroke="#fffb" stroke-width=".6"/><rect x="21.5" y="22" width="9.5" height="6.5" rx="3" fill="#1f1b2b" stroke="#fffb" stroke-width=".6"/><path d="M11 24l2-1M23.5 24l2-1" stroke="#fff9" stroke-linecap="round"/></symbol>
   <symbol id="carrot" viewBox="0 0 20 34" preserveAspectRatio="xMidYMin"><path d="M3 4Q10-2 17 4Q17 18 10 34Q3 18 3 4Z" fill="#ff8b3d"/><path d="M5 10h5M11 16h4M7 21h4" stroke="#d9661a" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -253,6 +248,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 
 <script src="game.js"></script>
 <script src="garden.js"></script>
+<script src="outfits.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const boardEl = $("board"), trayEl = $("tray");
@@ -261,10 +257,9 @@ const block = b => `<div class="blk c${b.color}">${b.bunny ? bunny(b.bunny) : ""
 const pieceHTML = p => `<div class="piece">${p.cells.map(([r, c], i) =>
   `<div class="blk c${p.color}" style="grid-area:${r + 1}/${c + 1}">${i === p.bunny ? bunny(1) : ""}</div>`).join("")}</div>`;
 
-const avatar = (cls = "", me = profile.me || { color: 0, on: {} }) => {
-  const [, fur, eye, glint] = furs[me.color], worn = Object.values(me.on), use = id => `<use href="#${id === "tac" ? "crown" : "o-" + id}"/>`;
-  return `<svg class="bn me ${cls}" style="--fur:${fur};--eye:${eye};--line:${eye};--glint:${glint}" viewBox="0 0 40 40" aria-hidden="true">${
-    worn.includes("pelerin") ? use("pelerin") : ""}<use href="#bunny"/>${worn.filter(id => id !== "pelerin").map(use).join("")}</svg>`;
+const avatar = (cls = "", me = mine || { color: 0, on: {} }) => {
+  const [, fur, eye, glint] = furs[me.color] || furs[0], put = slot => outfits[me.on[slot]]?.svg || "";
+  return `<svg class="bn me ${cls}" style="--fur:${fur};--eye:${eye};--line:${eye};--glint:${glint}" viewBox="0 0 40 40" aria-hidden="true">${put("sirt")}<use href="#bunny"/>${["boyun", "yuz", "bas", "kulak"].map(put).join("")}</svg>`;
 };
 
 // Gizli pencerede depolama hata verebilir; oyun kayıtsız da çalışır.
@@ -550,10 +545,9 @@ const surprises = [
     sound([1200]);
   }],
   ["Hava değişti!", () => {
-    if (state.daily) return announce("Bugünün havası", "Günün Yuvası'nda değişmez");
+    if (state.daily) { $("skyNote").textContent = "Bugünün havası sabit"; return; }
     profile.sky = (state.sky + 1) % skies.length;
     saveProfile(); weather(); saveGame();
-    announce(...skies[state.sky]);
     sound([330, 392, 523], .14);
   }]
 ];
@@ -585,8 +579,8 @@ if (invited) history.replaceState(null, "", location.pathname);
 function begin() {
   if (!document.body.classList.contains("over")) checkEnd();
   if (document.body.classList.contains("over")) return;
-  if (invited && profile.me) return dailyPanel();
-  if (profile.me) return;
+  if (invited && mine) return dailyPanel();
+  if (mine) return;
   wardrobe();
   if (invited) panel.addEventListener("close", dailyPanel, { once: true });
 }

@@ -126,8 +126,11 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     for (const [, code] of fs.readFileSync(__dirname + "/" + f, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(code);
 }
 {
-  const {progress,daily,rotatePiece,wear} = require("./garden.js");
-  const me={own:[],on:{}}; let money=70;
+  const {progress,daily,rotatePiece} = require("./garden.js"), {outfits,wear} = require("./outfits.js");
+  const me={own:[],on:{}}; let money=600;
+  const byShelf=Object.groupBy(Object.values(outfits),o=>o.slot);
+  assert.ok(Object.keys(outfits).length>=50);
+  for(const shelf of Object.values(byShelf)) shelf.forEach((o,i)=>{assert.equal(o.price,200*2**i);assert.ok(o.svg&&!/NaN|undefined/.test(o.svg));});
   const pay=n=>money>=n&&(money-=n,true);
   assert.ok(wear(me,"fular",pay)&&wear(me,"papyon",pay));
   assert.deepEqual([money,me.on.boyun],[0,"papyon"]);
