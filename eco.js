@@ -42,7 +42,7 @@ function note(e, text) {
 }
 
 function ecoStep(e, yard, sky, random = Math.random) {
-  const has = k => hasKind(yard, k), plants = yard.filter(o => PLANTS[o.k]), n = plants.length;
+  const has = k => hasKind(yard, k), plants = yard.filter(o => PLANTS[o.k]), n = plants.length / (e.plots || 1); // alan başına bitki: geniş bahçe daha çok bitki taşır
   // Su: yağmur doldurur, güneş kurutur; gölet kaybı yarıya indirir.
   const dry = ([1.1, 0, .2, .8, .5][sky] + n * .1) * (has(POND) ? .5 : 1);
   e.water = clamp(e.water + (sky === 1 ? 6 : sky === 2 ? 1 : 0) - dry);

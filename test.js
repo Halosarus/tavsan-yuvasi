@@ -174,12 +174,32 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     return { food, e };
   };
   const full = run(all);
+  { // geniş bahçe daha çok bitkiyi besler; dar alana sıkışınca toprak yorulur
+    const crowd = plots => { const e = E.newEco(0); e.plots = plots; const y = yardOf([...all, ...all, ...all]); let food = 0; for (let k = 0; k < 3000; k++) { E.ecoStep(e, y, Math.floor(k / 3) % 5); food += e.basket; e.basket = 0; } return food; };
+    assert.ok(crowd(3) > crowd(1) * 1.5);
+  }
   for (const missing of [[1], [5, 7], [9]]) assert.ok(run(all.filter(i => !missing.includes(i))).food < full.food * .85, "eksik halka: " + missing);
   assert.equal(new Set(full.e.seen).size, full.e.seen.length);
   assert.equal(full.e.gift, full.e.seen.reduce((s, i) => s + (i === 11 ? 250 : 25), 0));
   const e = E.newEco(0); let n = 0;
   E.ecoCatchUp(e, yardOf(all), 30 * 864e5, () => (n++, 0)); assert.equal(n, 48); assert.equal(e.t, 30 * 864e5);
   E.ecoCatchUp(e, yardOf(all), 0, () => assert.fail("saat geri alınınca ilerlemez")); assert.equal(e.t, 0);
+}
+{ // Bahçedeki her parça ve konuk her büyüme aşamasında düzgün çizilir, bilgisi tam
+  const fs = require("node:fs"), read = f => fs.readFileSync(__dirname + "/" + f, "utf8");
+  const { kinds, drawKind, guests, visitors, PLANTS } = require("node:vm").runInNewContext(["outfits.js", "eco.js", "yard.js"].map(read).join("\n") + ";({ kinds, drawKind, guests, visitors, PLANTS })", {});
+  assert.equal(kinds.length, 26);
+  assert.equal(guests.length, visitors.length);
+  const tidy = (svg, name) => {
+    assert.ok(svg.length > 60 && !/NaN|undefined|null|Infinity/.test(svg), name);
+    for (const tag of ["g", "svg"]) assert.equal((svg.match(new RegExp(`<${tag}[ >]`, "g")) || []).length, (svg.match(new RegExp(`</${tag}>`, "g")) || []).length, name + " " + tag);
+  };
+  kinds.forEach((kd, k) => {
+    for (const g of [0, 30, 60, 100]) tidy(drawKind(k, g), kd.name);
+    assert.ok(kd.price > 0 && kd.size >= 20 && kd.role && ["Tarla", "Bitki", "Hayvan", "Yapı", "Süs"].includes(kd.group), kd.name);
+    if (PLANTS[k]) assert.notEqual(drawKind(k, 10), drawKind(k, 100), kd.name + " büyüdükçe değişmeli");
+  });
+  guests.forEach((g, i) => tidy(g(), visitors[i][0]));
 }
 { // sw.js: kayıtlı sürüm bütün kalır, sunucu hatasında ve yavaş sayfada tümüyle kayıttan açılır
   const on = {}, saved = new Map([["/", "eski"], ["/club.js", "eski"]]), put = [];

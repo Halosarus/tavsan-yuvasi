@@ -91,23 +91,28 @@ body[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(ci
 #end > .me { margin-bottom:14px }
 #panel output { font-size:40px }
 /* Canlı bahçe */
-.eco { position:relative; isolation:isolate; height:300px; border-radius:18px; overflow:hidden; margin-bottom:8px; background:radial-gradient(70% 60px at 25% 62%,#8fd05f 98%,transparent),radial-gradient(80% 66px at 82% 64%,#7cc251 98%,transparent),linear-gradient(#8fd3ee,#dff5e6 45%,#6fb944 46%,#4f9a35) }
-.eco[data-sky="1"] { background:radial-gradient(70% 60px at 25% 62%,#7fa877 98%,transparent),radial-gradient(80% 66px at 82% 64%,#6c9568 98%,transparent),linear-gradient(#7f9db1,#c5d8dc 45%,#5f9250 46%,#467a3b) }
-.eco[data-sky="2"] { background:radial-gradient(70% 60px at 25% 62%,#f4f9fc 98%,transparent),radial-gradient(80% 66px at 82% 64%,#e3eef5 98%,transparent),linear-gradient(#8ea6ba,#d3e0e9 45%,#eef5fa 46%,#cfdfea) }
-.eco[data-sky="3"] { background:radial-gradient(70% 60px at 25% 62%,#c98a4a 98%,transparent),radial-gradient(80% 66px at 82% 64%,#b3703f 98%,transparent),linear-gradient(#e8798a,#ffcf7d 45%,#a8823c 46%,#7d5e2c) }
-.eco[data-sky="4"] { background:radial-gradient(70% 60px at 25% 62%,#2f5f45 98%,transparent),radial-gradient(80% 66px at 82% 64%,#27523d 98%,transparent),radial-gradient(circle at 12px 6px,#fff 1px,transparent 2px) 0 0/74px 46px,linear-gradient(#141a42,#3d4480 45%,#244a35 46%,#18352a) }
+.land { overflow-x:auto; overflow-y:hidden; border-radius:18px; margin-bottom:8px; overscroll-behavior-x:contain; scrollbar-width:thin; scrollbar-color:var(--grass-dark) #e5d3ac }
+.eco { position:relative; isolation:isolate; height:300px; overflow:hidden }
+/* Tek sıradaki alanlar aynalı ki tepeler birleşsin */
+.tile { position:absolute; inset:0 auto 0 0; z-index:-1 } .tile.turned { transform:scaleX(-1) }
+.tile { background:radial-gradient(70% 60px at 25% 62%,#8fd05f 98%,transparent),radial-gradient(80% 66px at 82% 64%,#7cc251 98%,transparent),linear-gradient(#8fd3ee,#dff5e6 45%,#6fb944 46%,#4f9a35) }
+.eco[data-sky="1"] .tile { background:radial-gradient(70% 60px at 25% 62%,#7fa877 98%,transparent),radial-gradient(80% 66px at 82% 64%,#6c9568 98%,transparent),linear-gradient(#7f9db1,#c5d8dc 45%,#5f9250 46%,#467a3b) }
+.eco[data-sky="2"] .tile { background:radial-gradient(70% 60px at 25% 62%,#f4f9fc 98%,transparent),radial-gradient(80% 66px at 82% 64%,#e3eef5 98%,transparent),linear-gradient(#8ea6ba,#d3e0e9 45%,#eef5fa 46%,#cfdfea) }
+.eco[data-sky="3"] .tile { background:radial-gradient(70% 60px at 25% 62%,#c98a4a 98%,transparent),radial-gradient(80% 66px at 82% 64%,#b3703f 98%,transparent),linear-gradient(#e8798a,#ffcf7d 45%,#a8823c 46%,#7d5e2c) }
+.eco[data-sky="4"] .tile { background:radial-gradient(70% 60px at 25% 62%,#2f5f45 98%,transparent),radial-gradient(80% 66px at 82% 64%,#27523d 98%,transparent),radial-gradient(circle at 12px 6px,#fff 1px,transparent 2px) 0 0/74px 46px,linear-gradient(#141a42,#3d4480 45%,#244a35 46%,#18352a) }
 .eco[data-sky="1"]::after, .eco[data-sky="2"]::after { content:""; position:absolute; inset:-54px 0 0; pointer-events:none; background:linear-gradient(105deg,transparent 45%,#eef8ff80 46% 50%,transparent 51%) 0 0/43px 27px; animation:pour .5s linear infinite }
 .eco[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(circle at 17px 62px,#fff 1.6px,#fff0 3px) 0 0/89px 74px,radial-gradient(circle at 63px 19px,#fffd 1.8px,#fff0 3px) 0 0/89px 74px; animation:driftfar 4s linear infinite }
 #panel .eco .it { position:absolute; margin:0; padding:0; background:none; line-height:1; transform:translateX(-50%); transition:left 1.8s ease-in-out,bottom 1.8s ease-in-out }
 .eco .it span, .eco .it svg { display:block; width:100% } .eco svg, #grove svg, .pic svg, .guests svg { overflow:visible }
 #panel .eco.editing .it { touch-action:none; cursor:grab; transition:none } #panel .eco .it.drag { cursor:grabbing; filter:brightness(1.1) drop-shadow(0 8px 6px #0005) }
-#panel .eco .it.chosen { outline:3px dashed #fff; outline-offset:3px; border-radius:10px } .eco.editing::before { content:""; position:absolute; inset:48% 0 0; background:linear-gradient(#fff3 1px,transparent 1px) 0 0/100% 26px,linear-gradient(90deg,#fff3 1px,transparent 1px) 0 0/26px 100% }
+#panel .eco .it.chosen { z-index:104!important; outline:3px dashed #fff; outline-offset:3px; border-radius:10px } .eco.editing::before { content:""; position:absolute; inset:48% 0 0; background:linear-gradient(#fff3 1px,transparent 1px) 0 0/100% 26px,linear-gradient(90deg,#fff3 1px,transparent 1px) 0 0/26px 100% }
 .glow, .sn { display:none } [data-sky="4"] .glow, [data-sky="2"] .sn { display:inline }
 .spin { animation:spin 9s linear infinite; transform-origin:30px 22px } @keyframes spin { to { transform:rotate(360deg) } }
 .flap { animation:flap .22s ease-in-out infinite alternate; transform-origin:30px 30px } @keyframes flap { to { transform:scaleX(.72) } }
 .eco .dry { filter:sepia(.8) brightness(.8) } .eco .ripe { animation:ripe 1s ease-in-out infinite alternate }
 @keyframes ripe { to { filter:drop-shadow(0 0 7px #fff59a) brightness(1.12) } }
-.eco .mine { position:absolute; right:4%; bottom:2%; width:54px; height:54px; pointer-events:none; z-index:103 } .eco .mine .bn { width:100%; height:100% }
+.eco .grip { position:absolute; right:-17px; top:-17px; width:32px; height:32px; display:grid; place-items:center; border-radius:50%; background:#fff; color:#3f8f2b; font:800 18px/1 system-ui,sans-serif; box-shadow:0 2px 6px #0006; cursor:nesw-resize; touch-action:none } .eco .grip.left { right:auto; left:-17px; scale:-1 1; cursor:nwse-resize }
+.eco .mine { position:absolute; transform:translateX(-50%); bottom:2%; width:54px; height:54px; pointer-events:none; z-index:103 } .eco .mine .bn { width:100%; height:100% }
 #panel .say2 { justify-content:center; text-align:center; font-size:15px; min-height:44px }
 #panel .bars label { display:grid; grid-template-columns:82px 1fr 30px } .bars b { text-align:right }
 .bars progress { width:100%; height:11px; accent-color:var(--grass-dark) }
@@ -118,3 +123,4 @@ body[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(ci
 .set .bn { width:100%; height:32px }
 .aura path { animation:twinkle 1.3s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:center } .aura path:nth-child(even) { animation-delay:-.7s }
 @keyframes twinkle { from { transform:scale(.3); opacity:.3 } to { transform:scale(1.1); opacity:1 } }
+#panel #land { width:100%; background:#8a5a36 } #panel #land:disabled { background:#e2d0af }

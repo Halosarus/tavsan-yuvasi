@@ -153,16 +153,22 @@ $("today").onclick=calm(dailyPanel);
 $("grove").onclick=calm(garden);
 
 // Canlı bahçe ve düzenleme modu
-const MOVERS=[BUTTERFLY,BEE,HEDGEHOG,CHICKEN], MAX_ITEMS=36;
+const MOVERS=[BUTTERFLY,BEE,HEDGEHOG,CHICKEN];
+// Bahçe yana doğru alan alan büyür. Konum x: ilk alan 0-100, ikinci 100-200...
+const LAND_PRICES=[2500,5000,10000,20000];
+const plots=()=>profile.eco.plots||1;
+const maxItems=()=>36+16*(plots()-1);
 const isFlat=k=>kinds[k].view===WIDE||kinds[k].key==="path";
 const owned=k=>profile.yard.filter(o=>o.k===k).length;
-const limitOf=k=>kinds[k].group==="Süs"?10:4;
+const limitOf=k=>(kinds[k].group==="Süs"?10:4)*plots();
 // Aynı türün sonrakisi daha pahalı; süslerin fiyatı sabit.
 const priceOf=(k,n=owned(k))=>kinds[k].price*(kinds[k].group==="Süs"?1:n+1);
+// Kaldırınca ödenenin yarısı döner. p kaydı olmayanlar eski ucuz fiyattan alındı.
+const refund=o=>Math.floor((o.p??kinds[o.k].price/4)/2);
 let edit=null, plot="Tarla"; // edit: düzenlemede seçili parçanın sırası, -1 seçim yok, null düzenleme kapalı
 function gardenTip(e,yard) {
   const has=k=>hasKind(yard,k), ripe=yard.some(o=>PLANTS[o.k]?.[2]&&o.g>=100);
-  return !yard.length?"Boş toprak seni bekliyor. İlk lale 8 🥕."
+  return !yard.length?"Boş toprak seni bekliyor. İlk lale "+kinds[TULIP].price+" 🥕."
     : e.basket>=basketSize(yard)?"Sepet doldu. Topla ki bitkiler yeniden ürün versin."
     : e.water<20?"Toprak kuruyor. Bulmacada sıra temizle ya da yağmuru çağır."
     : e.pests>5?"Tırtıllar çoğaldı. Üstlerine dokun"+(has(HEDGEHOG)?".":" ya da bir kirpi al.")
@@ -178,21 +184,24 @@ function describe(o) {
 }
 const placeItem=(el,o)=>{
   const {size}=kinds[o.k], depth=1.12-o.y*.007; // uzaktaki küçük görünür
-  el.style.left=o.x+"%"; el.style.bottom=o.y+"%"; el.style.width=size*depth+"px";
+  el.style.left=o.x/plots()+"%"; el.style.bottom=o.y+"%"; el.style.width=size*depth*(o.s||1)+"px";
   el.style.zIndex=Math.round(isFlat(o.k)?20-o.y/4:100-o.y);
 };
 function garden(say="") {
   tend(); updateClub();
+  const seenX=panel.querySelector(".land")?.scrollLeft||0, wide=plots(), MAX_ITEMS=maxItems();
   const p=profile, e=p.eco, yard=p.yard, editing=edit!==null, chosen=yard[edit], worms=e.pests<1.2?0:Math.min(6,Math.ceil(e.pests/3));
-  show(`<div class="eco ${editing?"editing":""}" data-sky="${state.sky}">
-    ${yard.map((o,n)=>`<button class="it ${n===edit?"chosen":""}" data-n="${n}" aria-label="${kinds[o.k].name}"><span class="${PLANTS[o.k]?(e.water<12?"dry ":"")+(o.g>=100?"ripe":""):o.k===BEE||o.k===BUTTERFLY?"fly2":""}">${drawKind(o.k,o.g??10)}</span></button>`).join("")}
+  show(`<div class="land" tabindex="0" aria-label="Bahçe, yana kaydır"><div class="eco ${editing?"editing":""}" data-sky="${state.sky}" style="width:${wide*100}%">
+    ${Array.from({length:wide},(_,i)=>`<div class="tile ${i%2?"turned":""}" style="left:${i*100/wide}%;width:${100/wide+.2}%"></div>`).join("")}
+    ${yard.map((o,n)=>`<button class="it ${n===edit?"chosen":""}" data-n="${n}" aria-label="${kinds[o.k].name}"><span class="${PLANTS[o.k]?(e.water<12?"dry ":"")+(o.g>=100?"ripe":""):o.k===BEE||o.k===BUTTERFLY?"fly2":""}">${drawKind(o.k,o.g??10)}</span>${n===edit?`<i class="grip ${o.x%100>50?"left":""}" aria-hidden="true">⤢</i>`:""}</button>`).join("")}
     ${editing?"":Array.from({length:worms},(_,k)=>`<button class="it worm" aria-label="Tırtıl" style="left:${8+(k*37)%84}%;bottom:${k%2?34:3}%;width:26px;z-index:101"><span><svg viewBox="0 20 60 34">${art.worm()}</svg></span></button>`).join("")
-      +(e.guest?`<button class="it guest" aria-label="${visitors[e.guest.i][0]}" style="left:74%;bottom:22%;width:50px;z-index:99"><span><svg viewBox="0 0 60 60">${guests[e.guest.i]()}</svg></span></button>`:"")
-      +`<div class="mine">${avatar()}</div>`}</div>
-    <p class="say2" aria-live="polite">${say||(editing?"Sürükleyip yerleştir. Yeni parçalar aşağıda.":gardenTip(e,yard))}</p>
+      +(e.guest?`<button class="it guest" aria-label="${visitors[e.guest.i][0]}" style="left:${74/wide}%;bottom:22%;width:50px;z-index:99"><span><svg viewBox="0 0 60 60">${guests[e.guest.i]()}</svg></span></button>`:"")
+      +`<div class="mine" style="left:${88/wide}%">${avatar()}</div>`}</div></div>
+    <p class="say2" aria-live="polite">${say||(editing?chosen?"Sürükle: taşı. Köşedeki tutamacı çek: boyutlandır.":"Bir parçaya dokun; taşı ya da boyutlandır.":gardenTip(e,yard))}</p>
     <div class="actions">${editing
-      ?`<button id="flip" ${chosen?"":"disabled"}>↔ Çevir</button><button id="sell" ${chosen?"":"disabled"}>Kaldır${chosen?" +"+Math.floor(priceOf(chosen.k,owned(chosen.k)-1)/2):""}</button><button id="done">✓ Bitti</button>`
+      ?`<button id="flip" ${chosen?"":"disabled"}>↔ Çevir</button><button id="sell" ${chosen?"":"disabled"}>Kaldır${chosen?" +"+refund(chosen):""}</button><button id="done">✓ Bitti</button>`
       :`<button id="harvest" ${e.basket?"":"disabled"}>🧺 Topla · ${e.basket}/${basketSize(yard)}</button><button id="arrange">✏️ Düzenle</button>`}</div>
+    ${wide<=LAND_PRICES.length?`<button id="land" ${balance()<LAND_PRICES[wide-1]?"disabled":""}>➕ Yeni alan aç (${wide+1}/${LAND_PRICES.length+1}) · ${tl(LAND_PRICES[wide-1])} 🥕</button>`:""}
     <section><h2>Bahçeye ekle · ${yard.length}/${MAX_ITEMS}</h2><div class="tabs five">${["Tarla","Bitki","Hayvan","Yapı","Süs"].map(t=>`<button data-plot="${t}" aria-pressed="${t===plot}">${t}</button>`).join("")}</div>
     <div class="shop">${kinds.map((kd,k)=>[kd,k]).filter(([kd])=>kd.group===plot).sort((a,b)=>a[0].price-b[0].price).map(([kd,k])=>{const n=owned(k), full=n>=limitOf(k)||yard.length>=MAX_ITEMS;
       return `<button data-plant="${k}" ${full||balance()<priceOf(k)?"disabled":""}><span class="pic">${drawKind(k)}</span>${kd.name}${n?" ×"+n:""}<small>${kd.role}</small><b>${full?"Dolu":tl(priceOf(k))+" 🥕"}</b></button>`;}).join("")}</div></section>
@@ -200,20 +209,29 @@ function garden(say="") {
     ${e.log.length?`<section><h2>Bahçe günlüğü</h2>${e.log.map(t=>`<p>${t}</p>`).join("")}</section>`:""}
     <section><h2>Konuk defteri · ${e.seen.length}/${visitors.length}</h2><div class="shop guests">${visitors.map(([name,hint],i)=>{const seen=e.seen.includes(i); return `<div class="${seen?"":"unknown"}"><svg viewBox="0 0 60 60" aria-hidden="true">${guests[i]()}</svg>${seen?name:`<small>${hint}</small>`}</div>`;}).join("")}</div></section>
     <section><h2>Nasıl işler?</h2><p>Bahçe her hamlede ve oyun kapalıyken 10 dakikada bir ilerler. Temizlenen sıra sular, birleşme gübreler, Kral her şeyi canlandırır. Hava da bahçeyi etkiler.</p></section>`}`,"Bahçem");
-  const scene=panel.querySelector(".eco"), tell=text=>panel.querySelector(".say2").textContent=text;
+  const scene=panel.querySelector(".eco"), land=panel.querySelector(".land"), tell=text=>panel.querySelector(".say2").textContent=text;
   const again=text=>{const top=panel.scrollTop; garden(text); panel.scrollTop=top;};
+  land.scrollLeft=seenX;
+  $("land")?.addEventListener("click",()=>{
+    const price=LAND_PRICES[wide-1];
+    if(!confirm("Bahçen yana doğru bir alan büyüsün mü? "+tl(price)+" havuç.") || !bank(-price)) return;
+    e.plots=wide+1; saveProfile(); sound([392,523,659,784]);
+    garden("Yeni alan açıldı! Yana kaydır, yerleştirmeye başla.");
+    const now=panel.querySelector(".land"); now.scrollTo({left:now.scrollWidth,behavior:"smooth"});
+  });
   scene.querySelectorAll("[data-n]").forEach(el=>{
     const n=+el.dataset.n, o=yard[n];
     placeItem(el,o);
     if(o.f) el.firstElementChild.style.scale="-1 1";
-    if(editing) arrangeItem(el,o,n,scene,again); else el.onclick=()=>tell(describe(o));
+    if(editing) arrangeItem(el,o,n,scene,land,again); else el.onclick=()=>tell(describe(o));
   });
   panel.querySelectorAll("[data-plot]").forEach(b=>b.onclick=()=>{plot=b.dataset.plot; again();});
   panel.querySelectorAll("[data-plant]").forEach(b=>b.onclick=()=>{
-    const k=+b.dataset.plant;
-    if(!bank(-priceOf(k))) return;
+    const k=+b.dataset.plant, p=priceOf(k);
+    if(!bank(-p)) return;
     // En boş yere koy; oyuncu oradan taşır.
-    const tries=Array.from({length:24},()=>({k,x:12+rand(76),y:3+rand(42)}));
+    const from=land.scrollLeft/land.clientWidth*100; // ekranda görünen alana
+    const tries=Array.from({length:24},()=>({k,p,x:Math.round(from+12+rand(76)),y:3+rand(42)}));
     const room=o=>Math.min(99,...yard.map(q=>Math.hypot(q.x-o.x,(q.y-o.y)*1.5)));
     yard.push(tries.sort((a,b)=>room(b)-room(a))[0]);
     edit=yard.length-1; saveProfile(); sound([523,784]); garden(kinds[k].name+" hazır. Sürükleyip yerine koy.");
@@ -221,7 +239,7 @@ function garden(say="") {
   if(editing) {
     $("done").onclick=()=>{edit=null; saveProfile(); garden();};
     $("flip").onclick=()=>{chosen.f=!chosen.f; saveProfile(); again();};
-    $("sell").onclick=()=>{bank(Math.floor(priceOf(chosen.k,owned(chosen.k)-1)/2)); yard.splice(edit,1); edit=-1; saveProfile(); again(kinds[chosen.k].name+" kaldırıldı.");};
+    $("sell").onclick=()=>{bank(refund(chosen)); yard.splice(edit,1); edit=-1; saveProfile(); again(kinds[chosen.k].name+" kaldırıldı.");};
     return clearInterval(roam.timer);
   }
   $("arrange").onclick=()=>{edit=-1; garden();};
@@ -231,19 +249,40 @@ function garden(say="") {
   roam();
 }
 panel.addEventListener("close",()=>{edit=null;});
-// Parmakla, fareyle ya da ok tuşlarıyla taşıma
-function arrangeItem(el,o,n,scene,again) {
-  const settle=()=>{o.x=Math.min(96,Math.max(4,Math.round(o.x))); o.y=Math.min(50,Math.max(0,Math.round(o.y))); placeItem(el,o);};
+// Parmakla ya da fareyle taşıma ve boyutlandırma; klavyede oklar taşır, + ve - boyutlandırır.
+const resize=(o,scale)=>{o.s=Math.min(2.2,Math.max(.5,Math.round(scale*100)/100));};
+function arrangeItem(el,o,n,scene,land,again) {
+  const settle=()=>{o.x=Math.min(plots()*100-4,Math.max(4,Math.round(o.x))); o.y=Math.min(50,Math.max(0,Math.round(o.y))); placeItem(el,o);};
+  const grip=el.querySelector(".grip");
+  if(grip) grip.onpointerdown=ev=>{
+    if(ev.button) return;
+    ev.preventDefault(); ev.stopPropagation(); grip.setPointerCapture(ev.pointerId);
+    // Parça taban ortasından büyür; tutamağın oraya uzaklığı ölçeği verir.
+    const r=el.getBoundingClientRect(), far=e=>Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-r.bottom), from=Math.max(12,far(ev)), scale=o.s||1;
+    grip.onpointermove=e=>{resize(o,scale*far(e)/from); placeItem(el,o);};
+    grip.onpointerup=grip.onpointercancel=()=>{grip.onpointermove=null; saveProfile(); again(kinds[o.k].name+": %"+Math.round((o.s||1)*100)+" boyut.");};
+  };
   el.onpointerdown=ev=>{
     if(ev.button) return;
     ev.preventDefault(); el.setPointerCapture(ev.pointerId); el.classList.add("drag");
-    const area=scene.getBoundingClientRect(), from=[ev.clientX,ev.clientY,o.x,o.y];
-    el.onpointermove=e=>{o.x=from[2]+(e.clientX-from[0])/area.width*100; o.y=from[3]-(e.clientY-from[1])/area.height*100; settle();};
-    el.onpointerup=el.onpointercancel=()=>{el.onpointermove=null; edit=n; saveProfile(); again(describe(o));};
+    const start=scene.getBoundingClientRect(), one=start.width/plots(), from=[ev.clientX-start.left,ev.clientY,o.x,o.y];
+    let last=ev;
+    const follow=e=>{
+      last=e; // sahne kaymış olabilir, yeri her seferinde ölç
+      o.x=from[2]+(e.clientX-scene.getBoundingClientRect().left-from[0])/one*100; o.y=from[3]-(e.clientY-from[1])/start.height*100; settle();
+    };
+    // Parça ekranın kenarına gelince bahçe o yana kayar.
+    const slide=setInterval(()=>{
+      const r=land.getBoundingClientRect(), way=last.clientX>r.right-26?7:last.clientX<r.left+26?-7:0;
+      if(way&&last!==ev) { land.scrollLeft+=way; follow(last); }
+    },25);
+    el.onpointermove=follow;
+    el.onpointerup=el.onpointercancel=()=>{clearInterval(slide); el.onpointermove=null; edit=n; saveProfile(); again(describe(o));};
   };
   el.onkeydown=ev=>{
     const step={ArrowLeft:[-2,0],ArrowRight:[2,0],ArrowUp:[0,2],ArrowDown:[0,-2]}[ev.key];
     if(step) { ev.preventDefault(); o.x+=step[0]; o.y+=step[1]; settle(); saveProfile(); }
+    else if(ev.key==="+"||ev.key==="-") { ev.preventDefault(); resize(o,(o.s||1)+(ev.key==="+"?.1:-.1)); placeItem(el,o); saveProfile(); }
     else if(ev.key==="Enter"||ev.key===" ") { ev.preventDefault(); edit=n; again(describe(o)); panel.querySelector(`[data-n="${n}"]`).focus(); }
   };
 }
@@ -255,19 +294,24 @@ function roam() {
   const walk=()=>{
     const scene=panel.open && panel.querySelector(".eco:not(.editing)");
     if(!scene) return clearInterval(roam.timer);
-    const ripe=profile.yard.filter(o=>PLANTS[o.k]&&o.g>=55), worm=scene.querySelector(".worm");
+    const wide=plots(), pos=el=>parseFloat(el.style.left), near=(el,x,far=70)=>Math.abs(pos(el)-x)*wide<far;
+    const stroll=(el,far)=>Math.min(96,Math.max(4,pos(el)+(rand(far*2)-far)/wide)); // geniş bahçede bir uçtan ötekine ışınlanmasın
+    const ripe=profile.yard.filter(o=>PLANTS[o.k]&&o.g>=55), worms=[...scene.querySelectorAll(".worm")];
     scene.querySelectorAll("[data-n]").forEach(el=>{
       const k=profile.yard[el.dataset.n]?.k;
       if(!MOVERS.includes(k)||!rand(4)) return;
       if(k===BEE||k===BUTTERFLY) {
-        const at=ripe.length&&rand(4)?ripe[rand(ripe.length)]:null;
+        const close=ripe.filter(q=>near(el,q.x/wide)), at=close.length&&rand(4)?close[rand(close.length)]:null;
         el.style.zIndex=102;
-        at?go(el,at.x+rand(9)-4,at.y+10+rand(8)):go(el,8+rand(84),40+rand(40));
-      } else worm&&rand(3)?go(el,parseFloat(worm.style.left)+rand(9)-4,2):go(el,8+rand(80),rand(9));
+        at?go(el,(at.x+rand(9)-4)/wide,at.y+10+rand(8)):go(el,stroll(el,40),40+rand(40));
+      } else {
+        const worm=worms.find(w=>near(el,pos(w)));
+        worm&&rand(3)?go(el,pos(worm)+(rand(9)-4)/wide,2):go(el,stroll(el,30),rand(9));
+      }
     });
     const guest=scene.querySelector(".guest");
-    if(guest&&!rand(2)) go(guest,14+rand(66),16+rand(16));
-    scene.querySelectorAll(".worm").forEach(w=>{ if(!rand(2)) go(w,Math.min(94,Math.max(4,parseFloat(w.style.left)+rand(13)-6)),parseFloat(w.style.bottom)); });
+    if(guest&&!rand(2)) go(guest,stroll(guest,30),16+rand(16));
+    worms.forEach(w=>{ if(!rand(2)) go(w,stroll(w,7),parseFloat(w.style.bottom)); });
   };
   setTimeout(walk,60); roam.timer=setInterval(walk,1900);
 }

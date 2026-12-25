@@ -64,15 +64,15 @@ const guests = [
 // [çizim, ad, fiyat, ne işe yarar, boy px, tür, kare]. Sıra numaraları kayıtta durur; araya ekleme, sona ekle.
 const WIDE = "0 0 90 50";
 const kinds = [
-  ["tulip", "Lale", 8, "Tozlanınca 1 🥕", 38, "Bitki"], ["mushroom", "Mantar ev", 16, "Yaprağı gübreye çevirir", 44, "Bitki"], ["tree", "Elma ağacı", 30, "3 🥕, kuşları çağırır", 66, "Bitki"],
-  ["sunflower", "Ayçiçeği", 50, "Tozlanınca 2 🥕", 46, "Bitki"], ["berry", "Çilek", 80, "Tozlanınca 2 🥕", 42, "Bitki"], ["butterfly", "Kelebek", 120, "Bitkileri tozlar", 26, "Hayvan"],
-  ["rose", "Gül çalısı", 180, "Tozlanınca 3 🥕", 46, "Bitki"], ["bee", "Arı", 260, "En iyi tozlayıcı", 26, "Hayvan"], ["pumpkin", "Bal kabağı", 380, "Tozlanınca 5 🥕", 46, "Bitki"],
-  ["hedgehog", "Kirpi", 550, "Tırtılları yer", 36, "Hayvan"], ["pond", "Gölet", 800, "Suyu korur, konuk çağırır", 88, "Yapı", WIDE], ["burrow", "Tavşan yuvası", 1200, "Sepeti 3 kat büyütür", 70, "Yapı"],
-  ["carrots", "Havuç tarlası", 60, "Kendi olgunlaşır, 3 🥕", 90, "Tarla", WIDE], ["wheat", "Buğday tarlası", 40, "Çabuk büyür, 1 🥕", 90, "Tarla", WIDE],
-  ["farmhouse", "Çiftlik evi", 400, "Gece ışıkları yanar", 80, "Yapı"], ["barn", "Ahır", 700, "Sepete 40 yer daha açar", 84, "Yapı"], ["windmill", "Yel değirmeni", 1000, "Tarlalar +1 🥕 verir", 82, "Yapı"],
-  ["fence", "Çit", 10, "Süs", 50, "Süs", "0 0 60 34"], ["path", "Taş yol", 10, "Süs", 54, "Süs", "0 0 60 26"], ["lamp", "Fener", 40, "Gece parlar", 46, "Süs"], ["bench", "Bank", 35, "Süs", 44, "Süs"],
-  ["scarecrow", "Korkuluk", 90, "Tırtılları yavaşlatır", 52, "Tarla"], ["well", "Kuyu", 250, "Bitkiler hiç susuz kalmaz", 50, "Yapı"], ["pine", "Çam", 45, "Süs", 60, "Süs"],
-  ["chicken", "Tavuk", 150, "Az tırtıl yer", 32, "Hayvan"], ["arch", "Gül kemeri", 300, "Süs", 58, "Süs"]
+  ["tulip", "Lale", 30, "Tozlanınca 1 🥕", 38, "Bitki"], ["mushroom", "Mantar ev", 60, "Yaprağı gübreye çevirir", 44, "Bitki"], ["tree", "Elma ağacı", 120, "3 🥕, kuşları çağırır", 66, "Bitki"],
+  ["sunflower", "Ayçiçeği", 200, "Tozlanınca 2 🥕", 46, "Bitki"], ["berry", "Çilek", 300, "Tozlanınca 2 🥕", 42, "Bitki"], ["butterfly", "Kelebek", 400, "Bitkileri tozlar", 26, "Hayvan"],
+  ["rose", "Gül çalısı", 600, "Tozlanınca 3 🥕", 46, "Bitki"], ["bee", "Arı", 900, "En iyi tozlayıcı", 26, "Hayvan"], ["pumpkin", "Bal kabağı", 1200, "Tozlanınca 5 🥕", 46, "Bitki"],
+  ["hedgehog", "Kirpi", 1500, "Tırtılları yer", 36, "Hayvan"], ["pond", "Gölet", 2200, "Suyu korur, konuk çağırır", 88, "Yapı", WIDE], ["burrow", "Tavşan yuvası", 3000, "Sepeti 3 kat büyütür", 70, "Yapı"],
+  ["carrots", "Havuç tarlası", 200, "Kendi olgunlaşır, 3 🥕", 90, "Tarla", WIDE], ["wheat", "Buğday tarlası", 120, "Çabuk büyür, 1 🥕", 90, "Tarla", WIDE],
+  ["farmhouse", "Çiftlik evi", 1200, "Gece ışıkları yanar", 80, "Yapı"], ["barn", "Ahır", 2000, "Sepete 40 yer daha açar", 84, "Yapı"], ["windmill", "Yel değirmeni", 2800, "Tarlalar +1 🥕 verir", 82, "Yapı"],
+  ["fence", "Çit", 40, "Süs", 50, "Süs", "0 0 60 34"], ["path", "Taş yol", 40, "Süs", 54, "Süs", "0 0 60 26"], ["lamp", "Fener", 150, "Gece parlar", 46, "Süs"], ["bench", "Bank", 120, "Süs", 44, "Süs"],
+  ["scarecrow", "Korkuluk", 300, "Tırtılları yavaşlatır", 52, "Tarla"], ["well", "Kuyu", 900, "Bitkiler hiç susuz kalmaz", 50, "Yapı"], ["pine", "Çam", 160, "Süs", 60, "Süs"],
+  ["chicken", "Tavuk", 500, "Az tırtıl yer", 32, "Hayvan"], ["arch", "Gül kemeri", 900, "Süs", 58, "Süs"]
 ].map(([key, name, price, role, size, group, view = "0 0 60 60"]) => ({ key, name, price, role, size, group, view }));
 const drawKind = (k, g = 100) => {
   const { key, view, group } = kinds[k], small = group === "Bitki" && PLANTS[k] && g < 55;
