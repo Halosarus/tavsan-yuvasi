@@ -141,7 +141,7 @@ function wardrobe(note="") {
     <div class="shop">${Object.keys(items).map(id=>{
       const {name,price,svg}=outfits[id], own=me.own.includes(id), on=me.on[slot]===id;
       return `<button data-wear="${id}" aria-pressed="${on}"><svg class="bn" viewBox="${crop}" aria-hidden="true">${svg}</svg>${name}<b>${on?"Çıkar":own?"Giy":tl(price)+" 🥕"}</b></button>`;
-    }).join("")}</div><p aria-live="polite">${note||"Sıra temizle, tavşan birleştir ve görevleri yap: havuç kazanırsın."}</p></section>`}`, first?"Hoş geldin":"Dolabım");
+    }).join("")}</div><p aria-live="polite">${note||"Aldıkların Tavşan Kaçışı’nda da tavşanının üstünde."}</p></section>`}`, first?"Hoş geldin":"Dolabım");
   const again=(pick,text)=>{
     const top=panel.scrollTop;
     updateClub(); wardrobe(text);
