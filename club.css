@@ -19,9 +19,20 @@
 #grove { position:absolute; inset:auto 0 13px; text-align:center; pointer-events:none; font-size:clamp(16px,5vw,28px); z-index:-1 }
 header[data-sky="3"] { background:linear-gradient(#ec9289,#ffdd86) }
 header[data-sky="1"] { background:linear-gradient(#87acc3,#d4e8ea) }
-header[data-sky="1"]::after, header[data-sky="2"]::after { content:""; position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle,#fff 2px,transparent 3px) 0 0/37px 31px; animation:fall 4s linear infinite; z-index:-1 }
+header[data-sky="2"] { background:radial-gradient(60% 46px at 22% 100%,#f4f9fc 98%,transparent),radial-gradient(70% 58px at 80% 100%,#e3eef5 98%,transparent),linear-gradient(#8ea6ba,#d3e0e9) }
+header[data-sky="1"]::after, header[data-sky="2"]::after { content:""; position:absolute; inset:0; pointer-events:none; animation:fall 4s linear infinite; z-index:-1 }
+/* Kar: yakın taneler iri ve hızlı, uzaktakiler ufak ve yavaş. Her katman kendi karosunun tam katı kadar kayar ki döngü belli olmasın. */
+header[data-sky="2"]::after { inset:0 -10px; animation:snow 11s linear infinite, sway 3.7s ease-in-out infinite alternate; background:
+  radial-gradient(circle at 24px 31px,#fff 1.8px,#fff0 3.4px) 0 0/137px 118px,
+  radial-gradient(circle at 101px 84px,#fff 1.5px,#fff0 3px) 0 0/137px 118px,
+  radial-gradient(circle at 17px 62px,#fffe 1.1px,#fff0 2.2px) 0 0/89px 74px,
+  radial-gradient(circle at 63px 19px,#fffd 1.3px,#fff0 2.3px) 0 0/89px 74px,
+  radial-gradient(circle at 11px 13px,#fffb .7px,#fff0 1.5px) 0 0/53px 47px,
+  radial-gradient(circle at 38px 35px,#fff9 .8px,#fff0 1.6px) 0 0/53px 47px }
 header[data-sky="1"]::after { background:linear-gradient(105deg,transparent 45%,#fff9 46% 50%,transparent 51%) 0 0/31px 18px; animation-duration:.6s }
-@keyframes fall { to { background-position:0 93px } }
+@keyframes fall { to { background-position:0 90px } }
+@keyframes snow { to { background-position:137px 472px,137px 472px,89px 296px,89px 296px,53px 141px,53px 141px } }
+@keyframes sway { from { transform:translateX(-7px) } to { transform:translateX(7px) } }
 @media(prefers-reduced-motion:reduce){header[data-sky]::after{animation:none}}
 @media(max-width:370px){.legend{gap:2px}.legend svg{width:21px}#club{padding:8px;font-size:13px}}
 .bn.rank1 { --fur:#ffb7e1; --ear:#cf538b }
