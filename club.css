@@ -135,3 +135,17 @@ body[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(ci
 .aura path { animation:twinkle 1.3s ease-in-out infinite alternate; transform-box:fill-box; transform-origin:center } .aura path:nth-child(even) { animation-delay:-.7s }
 @keyframes twinkle { from { transform:scale(.3); opacity:.3 } to { transform:scale(1.1); opacity:1 } }
 #panel #land { width:100%; background:#8a5a36 } #panel #land:disabled { background:#e2d0af }
+/* Günlük ödül takvimi ve Çarkıfelek */
+#panel .days { list-style:none; margin:0 0 6px; padding:0; display:grid; grid-template-columns:repeat(7,1fr); gap:4px; text-align:center }
+.days li { display:grid; gap:2px; padding:6px 0; border-radius:11px; background:#fff3d6; font-size:15px }
+.days small { font-size:10px }
+.days b { font-size:13px }
+.days .past { opacity:.55 }
+.days .now { background:#3f8f2c; color:#fff }
+.wheel { position:relative; width:min(270px,72vw); margin:6px auto 10px }
+.wheel::before { content:""; position:absolute; left:50%; top:-7px; margin-left:-12px; border:12px solid transparent; border-top:20px solid #c0392b; border-bottom:0; z-index:1; filter:drop-shadow(0 1px 1px #0006) }
+.wheel svg { display:block; width:100%; border-radius:50%; background:#8a4b24; transition:transform 4s cubic-bezier(.12,.7,.1,1) }
+.wheel text { text-anchor:middle; font-weight:800; fill:#4a2c20 }
+.wheel circle { fill:#fff4dc; stroke:#8a4b24; stroke-width:2.5 }
+.odds { display:grid; grid-template-columns:1fr 1fr; gap:4px 18px; font-size:14px }
+.odds span { display:flex; justify-content:space-between }

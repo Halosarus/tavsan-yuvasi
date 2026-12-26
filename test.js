@@ -163,6 +163,26 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   for(let i=0;i<4;i++) rotatePiece(piece);
   assert.deepEqual(piece,original);
 }
+{ // Günlük ödül: günde bir kez, art arda büyür, ara verince baştan; çark ihtimalleri yazılan oranlarda
+  const L = require("./luck.js"), { outfits } = require("./outfits.js"), never = () => .99, always = () => 0;
+  let luck, gifts = [];
+  for (let d = 1; d <= 8; d++) {
+    const won = L.dailyLuck(luck, d, d - 1, never);
+    luck = won.luck; gifts.push(won.gift);
+    assert.equal(L.dailyLuck(luck, d, d - 1, always), null, "aynı gün ikinci ödül yok");
+    assert.equal(luck.spins, d >= 7 ? 1 : 0, "7. gün çark kesin, hakkı ertesi güne kalır");
+  }
+  assert.deepEqual(gifts, [...L.DAILY_GIFTS, L.DAILY_GIFTS[0]]);
+  assert.equal(L.dailyLuck(luck, 20, 19, never).luck.streak, 1);
+  assert.equal(L.dailyLuck(undefined, 5, 4, always).luck.spins, 1);
+  assert.equal(L.WHEEL.reduce((s, [, c]) => s + c, 0), 100);
+  const seen = L.WHEEL.map(() => 0);
+  for (let i = 0; i < 10000; i++) seen[L.spinWheel(() => (i + .5) / 10000)]++;
+  L.WHEEL.forEach(([, c], i) => assert.equal(seen[i], c * 100));
+  assert.ok(L.WHEEL.filter(([n]) => !n || n >= 250).reduce((s, [, c]) => s + c, 0) < 10, "büyük ödül onda birden seyrek");
+  for (const r of [0, .5, .999]) assert.ok(outfits[L.surpriseOutfit(outfits, [], () => r)].price <= L.SURPRISE_MAX);
+  assert.equal(L.surpriseOutfit(outfits, Object.keys(outfits), always), undefined);
+}
 { // Bahçe: her halka işe yarar, değerler sınırda kalır, konuk bir kez hediye bırakır, uzun ara 8 saatle sınırlı
   const E = require("./eco.js"), all = [...Array(17).keys()], yardOf = kinds => kinds.map(k => ({ k, x: 0, y: 0 }));
   const run = list => {

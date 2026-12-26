@@ -58,7 +58,7 @@ setInterval(() => { if (document.hidden || held || key) return; weather(); if (t
 weather();
 function available(i) { return !state.daily && state.score>=gates[i][0] && !state["gate"+i]; }
 function updateClub() {
-  $("club").textContent = (gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
+  $("club").textContent = (giftDue()||profile.luck?.spins ? "🎁 " : "")+(gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
   const e = profile.eco, shown = planted(profile.yard).filter((o,i,all)=>kinds[o.k].group!=="Süs" && all.findIndex(x=>x.k===o.k)===i).slice(0,12);
   $("grove").innerHTML = (shown.map(o=>`<span class="${o.k===BUTTERFLY||o.k===BEE?"fly2":""}">${drawKind(o.k,o.g??10)}</span>`).join("") || "<b>🌱 Bahçeni kur</b>")+(e.basket>=10?`<b>🧺${e.basket}</b>`:"");
   $("me").innerHTML = avatar();
@@ -117,6 +117,7 @@ function menu() {
     <h2>${p.crowns?ranks[rank()]+" Tavşan":"Yavru"} · Seviye ${1+Math.floor(p.xp/500)}</h2>
     ${p.xp%500} / 500 puan · ${p.crowns} taç
     <p>Her taçta gelişir. Kral → Kraliçe → Efsanevi. Taç bonusu 3, 5 ve 7 🥕.</p></section>
+    <section><h2>Şans</h2><button id="luck">${giftDue()?"🎁 Bugünkü ödülünü al":p.luck.spins?"🎡 Çarkı çevir"+(p.luck.spins>1?" ×"+p.luck.spins:""):"🎁 Ödül takvimi"}</button></section>
     <section><h2>Güçler</h2><div class="actions">
     <button id="turn">↻ Döndür<br>1 🥕</button><button id="mix">🔀 Dağıt<br>4 🥕</button><button id="bomb">💥 Patlat<br>6 🥕</button></div>${state.daily?"<p>Günün Yuvası’nda güçler kapalı; herkes eşit oynar.</p>":""}</section>
     <section><h2>Günlük görevler</h2>${missions.map(([name,n],i)=>`<p>${name} · ${Math.min(n,p.counts[i])}/${n}<b>${p.paid[i]?"✓ Alındı":"+6 🥕"}</b></p>`).join("")}
@@ -137,6 +138,7 @@ function menu() {
   };
   gates.forEach((_,i)=>$("gate"+i).onclick=()=>mini(i));
   $("toGarden").onclick=()=>garden();
+  $("luck").onclick=()=>!giftDue()&&p.luck.spins?wheelPanel():giftPanel();
   $("mix").disabled=state.daily || balance()<4;
   $("mix").onclick=()=>power(4,()=>state.tray=deal(state.board));
   $("turn").disabled=state.daily || balance()<1;
@@ -368,6 +370,50 @@ function wardrobe(note="") {
     again(`[data-wear="${id}"]`, !ok?name+" için "+tl(price-balance())+" 🥕 daha gerekiyor.":owned?"":name+" artık senin!");
   });
 }
+
+// Günlük ödül ve Çarkıfelek
+const giftDue=()=>profile.luck?.day!==dayNumber();
+function giftPanel() {
+  const now=new Date(), won=dailyLuck(profile.luck,dayNumber(now),dayNumber(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1)));
+  if(won) { profile.luck=won.luck; bank(won.gift); updateClub(); sound([523,659,784]); }
+  const {streak,spins}=profile.luck, step=(streak-1)%DAILY_GIFTS.length;
+  show(`<section class="hero">${avatar()}<h2>${won?"Hoş geldin! +"+won.gift+" 🥕":"Bugünkü ödülünü aldın"}</h2>${streak>1?streak+" gündür üst üste geliyorsun.":"Yarın da gel, ödül büyüsün."}</section>
+    <section><ol class="days">${DAILY_GIFTS.map((n,i)=>`<li class="${i<step?"past":i===step?"now":""}"${i===step?' aria-current="date"':""}><small>${i+1}. gün</small>${i<=step?"✓":i===DAILY_GIFTS.length-1?"🎡":"🥕"}<b>${n}</b></li>`).join("")}</ol>
+    <p>7. gün çark kesin gelir; öteki günlerde şansına kalmış.</p>
+    ${spins?`<button id="toWheel">🎡 Çark hakkın var, çevir!</button>`:`<button id="ok">Oyuna dön</button>`}</section>`,"Günlük ödül");
+  if(spins) $("toWheel").onclick=wheelPanel; else $("ok").onclick=()=>panel.close();
+}
+const prizeName=n=>n?tl(n)+" 🥕":"Sürpriz kıyafet";
+function wheelPanel() {
+  const part=360/WHEEL.length, colors=["#ffd27a","#8fd06a","#ff9d6b","#c79bf0"];
+  const edge=a=>`${(50*Math.sin(a*Math.PI/180)).toFixed(2)} ${(-50*Math.cos(a*Math.PI/180)).toFixed(2)}`;
+  show(`<section class="hero"><div class="wheel"><svg viewBox="-52 -52 104 104" aria-hidden="true">${WHEEL.map(([n],i)=>`<path d="M0 0L${edge(i*part)}A50 50 0 0 1 ${edge((i+1)*part)}z" fill="${n>=1000?"#ffe600":colors[i%4]}"/><g transform="rotate(${(i+.5)*part})"><text y="-32" font-size="${n?11:15}">${n||"🎁"}</text>${n?'<text y="-20" font-size="9">🥕</text>':""}</g>`).join("")}<circle r="7"/></svg></div>
+    <h2 id="prize" role="status">Şansını dene!</h2><button id="spin">Çevir</button></section>
+    <section><h2>Şanslar</h2><div class="odds">${[...WHEEL].sort((a,b)=>b[1]-a[1]).map(([n,c])=>`<span>${prizeName(n)}<b>%${c}</b></span>`).join("")}</div></section>`,"Çarkıfelek");
+  let turns=0; // her çeviriş öncekinin üstüne 6 tur ekler
+  $("spin").onclick=()=>{
+    if(!profile.luck.spins) return panel.close();
+    const btn=$("spin"), text=$("prize"), at=spinWheel(), id=WHEEL[at][0]?null:mine&&surpriseOutfit(outfits,mine.own), carrots=WHEEL[at][0]||(id?0:SURPRISE_ELSE);
+    // Ödül dönüş başlamadan yazılır: sayfa kapansa da kaybolmaz, yenileyince yeniden çevrilemez.
+    profile.luck.spins--; bank(carrots);
+    if(id) { mine.own.push(id); saveMine(); }
+    btn.disabled=true; text.textContent="Dönüyor…"; sound([330,392,440,494,523],.18);
+    const wheel=panel.querySelector(".wheel svg"), quick=matchMedia("(prefers-reduced-motion: reduce)").matches;
+    wheel.style.transition=quick?"none":"";
+    wheel.style.transform=`rotate(${360*(turns+=6)-(at+.5)*part+rand(31)-15}deg)`;
+    setTimeout(()=>{
+      updateClub(); if(!wheel.isConnected||!panel.open) return;
+      const big=id||carrots>=250;
+      sound(big?[523,659,784,1047,1319]:[523,659]);
+      text.textContent=id?"🎁 "+outfits[id].name+" senin!":(WHEEL[at][0]?"":"Bütün sürprizler sende: ")+"+"+tl(carrots)+" 🥕"+(big?" Müthiş!":"");
+      panel.querySelector(".cap").firstChild.data="Çarkıfelek · 🥕 "+balance();
+      btn.disabled=false; btn.textContent=profile.luck.spins?"Yeniden çevir":"Oyuna dön";
+    },quick?50:4100);
+  };
+}
+document.addEventListener("visibilitychange",()=>{ // sekme geceden açık kaldıysa dönünce yeni günün ödülü gelir
+  if(!document.hidden && $("start").hidden && !document.querySelector("dialog[open]") && giftDue()) calm(giftPanel)();
+});
 
 // Günün Yuvası: herkese aynı tahta, aynı parçalar, tek deneme
 const dayNumber=(d=new Date())=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();

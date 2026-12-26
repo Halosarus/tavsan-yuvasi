@@ -251,6 +251,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 <script src="outfits.js"></script>
 <script src="eco.js"></script>
 <script src="yard.js"></script>
+<script src="luck.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const boardEl = $("board"), trayEl = $("tray");
@@ -583,7 +584,7 @@ function begin() {
   if (!document.body.classList.contains("over")) checkEnd();
   if (document.body.classList.contains("over")) return;
   // Pencereler sırayla: biri kapanınca öteki açılır.
-  const queue = [!mine && wardrobe, profile.sorry && apology, invited && dailyPanel].filter(Boolean), next = () => {
+  const queue = [!mine && wardrobe, profile.sorry && apology, giftDue() && giftPanel, invited && dailyPanel].filter(Boolean), next = () => {
     if (!queue.length) return;
     queue.shift()();
     panel.addEventListener("close", next, { once: true });
