@@ -136,7 +136,7 @@ function menu() {
     <section><h2>Günlük görevler</h2>${missions.map(([name,n],i)=>`<p>${name} · ${Math.min(n,p.counts[i])}/${n}<b>${p.paid[i]?"✓ Alındı":"+6 🥕"}</b></p>`).join("")}
     <p>Ödüller otomatik eklenir. Gece yarısı yenilenir.</p></section>
     <section><h2>Bahçem</h2><p>Birleşme +1, temizlenen sıra +2 🥕; hepsi ${tl(RATE)} katıyla eklenir. Havuçlar Kaçış ile ortak.</p>
-    <button id="toGarden">🌿 Bahçeme git${p.eco.basket?" · 🧺 "+p.eco.basket+" 🥕":""}</button></section>
+    <button id="toGarden">🌿 Bahçeme git${p.eco.basket?" · 🧺 "+p.eco.basket+" 🥕":""}</button>${farmButton()}</section>
     <section><h2>Gizli geçitler</h2>${gates.map(([n,name],i)=>`<button id="gate${i}" ${available(i)?"":"disabled"}>${state["gate"+i]?"✓":available(i)?"🌀":"🔒"} ${name} · ${n} puan</button>`).join("")}
     <p>2500 puanda Tavşan Kaçışı’na geçersin.</p></section>
     <section><h2>Rozetler</h2>${badges.map(([ok,name])=>`<p>${name}<b>${ok?"🏅":"🔒"}</b></p>`).join("")}</section>
@@ -151,6 +151,7 @@ function menu() {
   };
   gates.forEach((_,i)=>$("gate"+i).onclick=()=>mini(i));
   $("toGarden").onclick=()=>garden();
+  $("farm").onclick=goFarm;
   $("luck").onclick=()=>!giftDue()&&p.luck.spins?wheelPanel():giftPanel();
   panel.querySelectorAll("[data-boost]").forEach(b=>b.onclick=()=>{
     const [name,,price]=BOOSTS[b.dataset.boost];
@@ -166,6 +167,18 @@ function menu() {
   $("bomb").onclick=()=>choose(true);
 }
 const tl=n=>n.toLocaleString("tr-TR");
+// Kaçış'taki 3B köye doğrudan yol: bir kez açılır, sonra hep ücretsiz.
+const FARM_PRICE=5000;
+const farmButton=()=>`<button id="farm" ${profile.farm||balance()>=FARM_PRICE?"":"disabled"}>🚜 Tarlaya git${profile.farm?"":" · "+tl(FARM_PRICE)+" 🥕"}</button>`;
+function goFarm() {
+  if(!navigator.onLine) return alert("Tarlaya gitmek için internet gerekiyor.");
+  if(!profile.farm) {
+    if(!confirm("Tarla yolu "+tl(FARM_PRICE)+" havuca açılsın mı? Bir kez ödersin, sonra istediğin zaman gidersin.") || !bank(-FARM_PRICE)) return;
+    profile.farm=true;
+  }
+  saveProfile(); saveGame();
+  location.href="kacis/#koy";
+}
 const calm = open => () => { if (!held && !$("warp") && !document.body.classList.contains("over")) open(); };
 $("club").onclick=calm(menu);
 $("me").onclick=calm(()=>wardrobe());
@@ -222,6 +235,7 @@ function garden(say="") {
     <div class="actions">${editing
       ?`<button id="flip" ${chosen?"":"disabled"}>↔ Çevir</button><button id="store" ${chosen?"":"disabled"}>📦 Depo</button><button id="sell" ${chosen?"":"disabled"}>Sat${chosen?" +"+refund(chosen):""}</button><button id="done">✓ Bitti</button>`
       :`<button id="harvest" ${e.basket?"":"disabled"}>🧺 Topla · ${e.basket}/${basketSize(out)}</button><button id="arrange">✏️ Düzenle</button>`}</div>
+    ${editing?"":farmButton()}
     ${wide<=LAND_PRICES.length?`<button id="land" ${balance()<LAND_PRICES[wide-1]?"disabled":""}>➕ Yeni alan aç (${wide+1}/${LAND_PRICES.length+1}) · ${tl(LAND_PRICES[wide-1])} 🥕</button>`:""}
     ${editing&&stored.length?`<section><h2>Depo · ${stored.length}</h2><div class="shop">${yard.map((o,n)=>o.d?`<button data-stored="${n}"><span class="pic">${drawKind(o.k,o.g??10)}</span>${kinds[o.k].name}<b>Yerleştir</b></button>`:"").join("")}</div></section>`:""}
     <section><h2>Bahçeye ekle · ${yard.length}/${MAX_ITEMS}</h2><div class="tabs five">${["Tarla","Bitki","Hayvan","Yapı","Süs"].map(t=>`<button data-plot="${t}" aria-pressed="${t===plot}">${t}</button>`).join("")}</div>
@@ -234,6 +248,7 @@ function garden(say="") {
   const scene=panel.querySelector(".eco"), land=panel.querySelector(".land"), tell=text=>panel.querySelector(".say2").textContent=text;
   const again=text=>{const top=panel.scrollTop; garden(text); panel.scrollTop=top;};
   land.scrollLeft=seenX;
+  if(!editing) $("farm").onclick=goFarm;
   $("land")?.addEventListener("click",()=>{
     const price=LAND_PRICES[wide-1];
     if(!confirm("Bahçen yana doğru bir alan büyüsün mü? "+tl(price)+" havuç.") || !bank(-price)) return;

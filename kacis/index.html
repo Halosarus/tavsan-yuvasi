@@ -99,6 +99,10 @@ body {
 		<script>
 // Adresin sonundaki sayı Tavşan Yuvası'ndan gelen puandır: kacis/#2534
 const puan = parseInt(location.hash.slice(1), 10);
+if (location.hash === '#koy') {
+	document.getElementById('baslik').textContent = 'Tarlaya gidiyoruz!';
+	document.getElementById('alt').textContent = 'Köyün hazırlanıyor…';
+}
 if (puan > 0) {
 	document.getElementById('baslik').textContent = 'Çiftliğe vardın!';
 	document.getElementById('alt').textContent = `Yuvadan ${puan} puanla geldin. Çiftçi görmeden kaç!`;
@@ -114,7 +118,7 @@ for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, ()
 		</script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":5648568,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":5661432,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
