@@ -1,8 +1,10 @@
-// Büyük kombolarda ekrana gelen tavşan gösterileri. Kombo ×3'ten başlar, büyüdükçe sıradaki sahneye geçer.
+// Büyük kombolarda ara sıra gelen tavşan gösterileri. Kombo ×3'ten başlar, büyüdükçe sıradaki sahneye geçer.
+// Tertemiz tahta ve tek hamlede 4 sıra zaten seyrek: onlarda hep çıkar.
+const SHOW_CHANCE = 1 / 3;
 const SHOWS = ["lurk", "parade", "drop", "tower", "giant"];
 function showFor(move, combo, random = Math.random) {
   if (move.allClear || move.lines >= 4) return "giant";
-  if (!move.lines || combo < 3) return null;
+  if (!move.lines || combo < 3 || random() >= SHOW_CHANCE) return null;
   return SHOWS[combo - 3] || SHOWS[Math.floor(random() * SHOWS.length)];
 }
 function party(show) {
@@ -27,4 +29,4 @@ function party(show) {
   document.body.append(el);
   setTimeout(() => el.remove(), 3600);
 }
-if (typeof module !== "undefined") module.exports = { SHOWS, showFor };
+if (typeof module !== "undefined") module.exports = { SHOWS, SHOW_CHANCE, showFor };
