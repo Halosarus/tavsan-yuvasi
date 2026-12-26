@@ -163,6 +163,18 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   for(let i=0;i<4;i++) rotatePiece(piece);
   assert.deepEqual(piece,original);
 }
+{ // Kombo gösterileri: ×3'ten önce yok, her kombo sıradaki sahne, sonrası rastgele; sıra silmeyen hamle tetiklemez
+  const { SHOWS, showFor } = require("./party.js"), line = { lines: 1 };
+  const fs = require("node:fs"), css = ["index.html", "club.css"].map(f => fs.readFileSync(__dirname + "/" + f, "utf8")).join("\n");
+  const names = [...css.matchAll(/@keyframes ([\w-]+)/g)].map(m => m[1]);
+  assert.deepEqual(names.filter((n, i) => names.indexOf(n) !== i), [], "aynı adlı iki animasyon birbirini bozar");
+  for (const s of SHOWS) assert.doesNotMatch(fs.readFileSync(__dirname + "/index.html", "utf8"), new RegExp(`^\\.${s}\\b`, "m"), s + " sınıfı oyunda zaten var");
+  assert.deepEqual([0, 1, 2].map(c => showFor(line, c)), [null, null, null]);
+  assert.deepEqual(SHOWS.map((_, i) => showFor(line, i + 3)), SHOWS);
+  for (const r of [0, .5, .999]) assert.ok(SHOWS.includes(showFor(line, 20, () => r)));
+  assert.equal(showFor({ lines: 0 }, 6), null);
+  assert.equal(showFor({ lines: 4 }, 1), "giant"); assert.equal(showFor({ lines: 1, allClear: true }, 1), "giant");
+}
 { // Günlük ödül: günde bir kez, art arda büyür, ara verince baştan; çark ihtimalleri yazılan oranlarda
   const L = require("./luck.js"), { outfits } = require("./outfits.js"), never = () => .99, always = () => 0;
   let luck, gifts = [];

@@ -252,6 +252,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 <script src="eco.js"></script>
 <script src="yard.js"></script>
 <script src="luck.js"></script>
+<script src="party.js"></script>
 <script>
 const $ = id => document.getElementById(id);
 const boardEl = $("board"), trayEl = $("tray");
@@ -407,7 +408,14 @@ function play(i, r, c) {
   sound(e.king ? [392, 523, 659, 784, 1047] : e.lines ? [523, 659, 784].map(f => f * 2 ** (Math.min(state.combo - 1, 8) / 12)) : e.merges.length ? [440, 660] : [300]);
   $("live").textContent = `${msg} Skor ${state.score}`;
   if (state.score >= WARP_SCORE && !state.daily && !state.warped && navigator.onLine) warp();
-  else checkEnd();
+  else {
+    const show = showFor(e, state.combo);
+    if (show) {
+      party(show);
+      setTimeout(() => sound([784, 988, 1175, 1568, 1175, 1568], .1), 320);
+    }
+    checkEnd();
+  }
   return true;
 }
 
