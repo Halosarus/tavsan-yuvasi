@@ -12,7 +12,7 @@ if (!profile.newGarden) {
 // Tavşanın ve dolabı Kaçış oyunuyla ortak: {color, own:[kimlik], on:{yer:kimlik}}
 let mine = store.get("yuva.dolap") || profile.me || null;
 const saveMine = () => store.set("yuva.dolap", mine);
-if (profile.me) { saveMine(); delete profile.me; }
+if (profile.me && saveMine()) delete profile.me;
 // Bahçe ekosistemi: oyun kapalıyken de yavaş yavaş yaşar.
 profile.eco ??= newEco(Date.now());
 const takeGift = () => { const gift = profile.eco.gift || 0; profile.eco.gift = 0; return gift; };
@@ -27,12 +27,34 @@ const saveProfile = () => store.set("bahce", profile);
 // Kaçış ilk açılışında kendi 10 havuçluk hediyesini veya eski bakiyeyi ekler.
 const balance = () => store.get("yuva.bank") ?? (store.get("yuva.delta") || 0);
 function bank(amount) {
+  if (amount === 0) return saveProfile();
   const total = balance()+amount;
   if (total < 0) return false;
-  if (store.get("yuva.bank") === null) store.set("yuva.delta",total);
-  else store.set("yuva.bank",total);
+  if (!store.set(walletKey(),total)) return false;
   saveProfile();
   return true;
+}
+function walletKey() {
+  return store.get("yuva.bank") === null ? "yuva.delta" : "yuva.bank";
+}
+// Pozitif fiyat harcama, negatif fiyat kazanç. Bakiye yazılamazsa ilk kaydı geri al.
+function trade(price, key, next) {
+  const total = balance() - price;
+  if (total < 0) return false;
+  const wallet = walletKey();
+  let written = false;
+  try {
+    const old = localStorage.getItem(key);
+    localStorage.setItem(key, JSON.stringify(next));
+    written = true;
+    if (!price || store.set(wallet, total)) return true;
+    if (old === null) localStorage.removeItem(key);
+    else localStorage.setItem(key, old);
+    written = false;
+  } catch {}
+  alert(written ? "Kayıt geri alınamadı. Oyunu yeniden açıp bakiyeni kontrol et."
+    : "Kaydedilemedi. Tarayıcının depolama iznini ve boş alanını kontrol et.");
+  return false;
 }
 // Sırası game.js içindeki hava numaralarıyla aynı.
 if (profile.sorry === true) { profile.sorry = "göster"; bank(SORRY_GIFT); }
@@ -44,14 +66,14 @@ function apology() {
 }
 const skies = [["☀️ Güneş","Birleşme +10 puan"],["🌧️ Yağmur","Her sıra +1 🥕"],["❄️ Kar","Kar tanesi +15 puan"],["🌇 Gün batımı","Kombo daha uzun sürer"],["🌙 Gece","Kral 5×5 temizler"]];
 function weather() {
-  const sky = state.daily ? state.sky : profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky, header = document.querySelector("header");
+  const sky = state.daily || state.moon ? state.sky : profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky, header = document.querySelector("header");
   const changed = header.dataset.sky !== String(sky);
   state.sky = sky;
   snow(state);
   header.dataset.sky = document.body.dataset.sky = sky;
   document.querySelector('meta[name="theme-color"]').content = ["#8fd3ee","#5d7f99","#8ea6ba","#ec9289","#141a42"][sky];
   document.body.classList.toggle("night",sky===4);
-  $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
+  if (!state.moon) $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
   if (changed) drawBoard();
 }
 setInterval(() => {
@@ -63,11 +85,28 @@ setInterval(() => {
 }, 30000);
 weather();
 function available(i) { return !state.daily && state.score>=gates[i][0] && !state["gate"+i]; }
+let lastGrove, lastAvatar;
 function updateClub() {
+  if (state.moon) return;
+  $("trail").hidden = !!state.daily;
   $("club").textContent = (boostRate(profile)>1 ? "⚡" : "")+(giftDue()||profile.luck?.spins ? "🎁 " : "")+(gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
-  const e = profile.eco, shown = planted(profile.yard).filter((o,i,all)=>kinds[o.k].group!=="Süs" && all.findIndex(x=>x.k===o.k)===i).slice(0,12);
-  $("grove").innerHTML = (shown.map(o=>`<span class="${o.k===BUTTERFLY||o.k===BEE?"fly2":""}">${drawKind(o.k,o.g??10)}</span>`).join("") || "<b>🌱 Bahçeni kur</b>")+(e.basket>=10?`<b>🧺${e.basket}</b>`:"");
-  $("me").innerHTML = avatar();
+  const e = profile.eco, shown = [], seen = new Set();
+  for (const o of profile.yard) {
+    if (o.d || seen.has(o.k) || kinds[o.k].group==="Süs") continue;
+    seen.add(o.k);
+    shown.push(o);
+    if (shown.length===12) break;
+  }
+  const grove = JSON.stringify([shown.map(o=>[o.k,o.g]), e.basket>=10 ? e.basket : 0]);
+  if (lastGrove !== grove) {
+    $("grove").innerHTML = (shown.map(o=>`<span class="${o.k===BUTTERFLY||o.k===BEE?"fly2":""}">${drawKind(o.k,o.g??10)}</span>`).join("") || "<b>🌱 Bahçeni kur</b>")+(e.basket>=10?`<b>🧺${e.basket}</b>`:"");
+    lastGrove = grove;
+  }
+  const look = JSON.stringify([mine?.color,mine?.on]);
+  if (lastAvatar !== look) {
+    $("me").innerHTML = avatar();
+    lastAvatar = look;
+  }
   const saved = todaysGame();
   $("today").textContent = state.daily ? "📅 "+left(state)+" parça kaldı" : saved?.done ? "📅 "+saved.score+" ✓" : "📅 Günün Yuvası";
   $("restart").textContent = state.daily ? "↩" : "↻";
@@ -155,8 +194,10 @@ function menu() {
   $("luck").onclick=()=>!giftDue()&&p.luck.spins?wheelPanel():giftPanel();
   panel.querySelectorAll("[data-boost]").forEach(b=>b.onclick=()=>{
     const [name,,price]=BOOSTS[b.dataset.boost];
-    if(!confirm(name+" boyunca 2 kat havuç için "+tl(price)+" seviye puanı harcansın mı?") || !buyBoost(p,+b.dataset.boost)) return;
-    saveProfile(); updateClub(); sound([523,659,784,1047]);
+    const next={...p};
+    if(!confirm(name+" boyunca 2 kat havuç için "+tl(price)+" seviye puanı harcansın mı?") || !buyBoost(next,+b.dataset.boost)) return;
+    if(!trade(0,"bahce",next)) return;
+    Object.assign(p,next); updateClub(); sound([523,659,784,1047]);
     const top=panel.scrollTop; menu(); panel.scrollTop=top;
   });
   $("mix").disabled=state.daily || balance()<4;
@@ -173,10 +214,10 @@ const farmButton=()=>`<button id="farm" ${profile.farm||balance()>=FARM_PRICE?""
 function goFarm() {
   if(!navigator.onLine) return alert("Tarlaya gitmek için internet gerekiyor.");
   if(!profile.farm) {
-    if(!confirm("Tarla yolu "+tl(FARM_PRICE)+" havuca açılsın mı? Bir kez ödersin, sonra istediğin zaman gidersin.") || !bank(-FARM_PRICE)) return;
+    if(!confirm("Tarla yolu "+tl(FARM_PRICE)+" havuca açılsın mı? Bir kez ödersin, sonra istediğin zaman gidersin.") || !trade(FARM_PRICE,"bahce",{...profile,farm:true})) return;
     profile.farm=true;
-  }
-  saveProfile(); saveGame();
+  } else saveProfile();
+  saveGame();
   location.href="kacis/#koy";
 }
 const calm = open => () => { if (!held && !$("warp") && !document.body.classList.contains("over")) open(); };
@@ -221,7 +262,8 @@ const placeItem=(el,o)=>{
   el.style.left=o.x/plots()+"%"; el.style.bottom=o.y+"%"; el.style.width=size*depth*(o.s||1)+"px";
   el.style.zIndex=Math.round(isFlat(o.k)?20-o.y/4:100-o.y);
 };
-function garden(say="") {
+function garden(say="", nightPreview=false) {
+  const showLights = edit === null && moonDone && !(state.daily && state.sky === 4);
   tend(); updateClub();
   const seenX=panel.querySelector(".land")?.scrollLeft||0, wide=plots(), MAX_ITEMS=maxItems();
   const p=profile, e=p.eco, yard=p.yard, out=planted(yard), stored=yard.filter(o=>o.d), editing=edit!==null, chosen=yard[edit], worms=e.pests<1.2?0:Math.min(6,Math.ceil(e.pests/3));
@@ -230,12 +272,14 @@ function garden(say="") {
     ${yard.map((o,n)=>o.d?"":`<button class="it ${n===edit?"chosen":""}" data-n="${n}" aria-label="${kinds[o.k].name}"><span class="${PLANTS[o.k]?(e.water<12?"dry ":"")+(o.g>=100?"ripe":""):o.k===BEE||o.k===BUTTERFLY?"fly2":""}">${drawKind(o.k,o.g??10)}</span>${n===edit?`<i class="grip ${o.x%100>50?"left":""}" aria-hidden="true">⤢</i>`:""}</button>`).join("")}
     ${editing?"":Array.from({length:worms},(_,k)=>`<button class="it worm" aria-label="Tırtıl" style="left:${8+(k*37)%84}%;bottom:${k%2?34:3}%;width:26px;z-index:101"><span><svg viewBox="0 20 60 34">${art.worm()}</svg></span></button>`).join("")
       +(e.guest?`<button class="it guest" aria-label="${visitors[e.guest.i][0]}" style="left:${74/wide}%;bottom:22%;width:50px;z-index:99"><span><svg viewBox="0 0 60 60">${guests[e.guest.i]()}</svg></span></button>`:"")
+      +gardenLights()
       +`<div class="mine" style="left:${88/wide}%">${avatar()}</div>`}</div></div>
     <p class="say2" aria-live="polite">${say||(editing?chosen?"Sürükle: taşı. Köşedeki tutamacı çek: boyutlandır.":"Bir parçaya dokun; taşı ya da boyutlandır.":gardenTip(e,out))}</p>
     <div class="actions">${editing
       ?`<button id="flip" ${chosen?"":"disabled"}>↔ Çevir</button><button id="store" ${chosen?"":"disabled"}>📦 Depo</button><button id="sell" ${chosen?"":"disabled"}>Sat${chosen?" +"+refund(chosen):""}</button><button id="done">✓ Bitti</button>`
       :`<button id="harvest" ${e.basket?"":"disabled"}>🧺 Topla · ${e.basket}/${basketSize(out)}</button><button id="arrange">✏️ Düzenle</button>`}</div>
     ${editing?"":farmButton()}
+    ${showLights ? `<button id="nightView"></button>` : ""}
     ${wide<=LAND_PRICES.length?`<button id="land" ${balance()<LAND_PRICES[wide-1]?"disabled":""}>➕ Yeni alan aç (${wide+1}/${LAND_PRICES.length+1}) · ${tl(LAND_PRICES[wide-1])} 🥕</button>`:""}
     ${editing&&stored.length?`<section><h2>Depo · ${stored.length}</h2><div class="shop">${yard.map((o,n)=>o.d?`<button data-stored="${n}"><span class="pic">${drawKind(o.k,o.g??10)}</span>${kinds[o.k].name}<b>Yerleştir</b></button>`:"").join("")}</div></section>`:""}
     <section><h2>Bahçeye ekle · ${yard.length}/${MAX_ITEMS}</h2><div class="tabs five">${["Tarla","Bitki","Hayvan","Yapı","Süs"].map(t=>`<button data-plot="${t}" aria-pressed="${t===plot}">${t}</button>`).join("")}</div>
@@ -249,10 +293,18 @@ function garden(say="") {
   const again=text=>{const top=panel.scrollTop; garden(text); panel.scrollTop=top;};
   land.scrollLeft=seenX;
   if(!editing) $("farm").onclick=goFarm;
+  if (showLights) {
+    const toggle = preview => {
+      scene.dataset.sky = preview ? 4 : state.sky;
+      $("nightView").textContent = preview ? "Önizlemeyi kapat" : "☾ " + moonTotal(moonDone) + " ateş böceği" + (state.sky === 4 ? " · Ay Patikası" : " · Geceyi gör");
+      $("nightView").onclick = state.sky === 4 ? showMoonMap : () => toggle(!preview);
+    };
+    toggle(nightPreview && state.sky !== 4);
+  }
   $("land")?.addEventListener("click",()=>{
     const price=LAND_PRICES[wide-1];
-    if(!confirm("Bahçen yana doğru bir alan büyüsün mü? "+tl(price)+" havuç.") || !bank(-price)) return;
-    e.plots=wide+1; saveProfile(); sound([392,523,659,784]);
+    if(!confirm("Bahçen yana doğru bir alan büyüsün mü? "+tl(price)+" havuç.") || !trade(price,"bahce",{...p,eco:{...e,plots:wide+1}})) return;
+    e.plots=wide+1; sound([392,523,659,784]);
     garden("Yeni alan açıldı! Yana kaydır, yerleştirmeye başla.");
     const now=panel.querySelector(".land"); now.scrollTo({left:now.scrollWidth,behavior:"smooth"});
   });
@@ -274,19 +326,29 @@ function garden(say="") {
   });
   panel.querySelectorAll("[data-plant]").forEach(b=>b.onclick=()=>{
     const k=+b.dataset.plant, p=priceOf(k);
-    if(!bank(-p)) return;
-    yard.push({k,p,...emptySpot()});
-    edit=yard.length-1; saveProfile(); sound([523,784]); garden(kinds[k].name+" hazır. Sürükleyip yerine koy.");
+    const item={k,p,...emptySpot()};
+    if(!trade(p,"bahce",{...profile,yard:[...yard,item]})) return;
+    yard.push(item);
+    edit=yard.length-1; sound([523,784]); garden(kinds[k].name+" hazır. Sürükleyip yerine koy.");
   });
   if(editing) {
     $("done").onclick=()=>{edit=null; saveProfile(); garden();};
     $("flip").onclick=()=>{chosen.f=!chosen.f; saveProfile(); again();};
-    $("sell").onclick=()=>{bank(refund(chosen)); yard.splice(edit,1); edit=-1; saveProfile(); again(kinds[chosen.k].name+" satıldı.");};
+    $("sell").onclick=()=>{
+      const next=yard.filter((_,i)=>i!==edit);
+      if(!trade(-refund(chosen),"bahce",{...p,yard:next})) return;
+      p.yard=next; edit=-1; again(kinds[chosen.k].name+" satıldı.");
+    };
     $("store").onclick=()=>{chosen.d=true; edit=-1; saveProfile(); again(kinds[chosen.k].name+" depoda. İstediğin zaman geri koyarsın.");};
     return clearInterval(roam.timer);
   }
   $("arrange").onclick=()=>{edit=-1; garden();};
-  $("harvest").onclick=()=>{const n=earn(p,e.basket); e.basket=0; bank(n); sound([523,659,784]); again("Sepetten "+n+" 🥕 topladın.");};
+  $("harvest").onclick=()=>{
+    const next={...p,eco:{...e,basket:0}}, n=earn(next,e.basket);
+    if(!trade(-n,"bahce",next)) return;
+    p.part=next.part; e.basket=0;
+    sound([523,659,784]); again("Sepetten "+n+" 🥕 topladın.");
+  };
   panel.querySelectorAll(".worm").forEach(b=>b.onclick=()=>{e.pests=Math.max(0,e.pests-3); saveProfile(); sound([660]); b.remove(); tell("Tırtılı ormana taşıdın.");});
   scene.querySelector(".guest")?.addEventListener("click",()=>{sound([784,988]); tell(visitors[e.guest.i][0]+": "+visitors[e.guest.i][1].toLocaleLowerCase("tr")+".");});
   roam();
@@ -387,21 +449,30 @@ function wardrobe(note="") {
     if(!trying) {
       if(color===me.color) return;
       if(balance()<FUR_PRICE) { sound([220]); return again(`[data-fur="${color}"]`,"Renk değiştirmek için "+tl(FUR_PRICE-balance())+" 🥕 daha gerekiyor."); }
-      if(!confirm("Tavşanının rengi "+furs[color][0]+" olsun mu? "+FUR_PRICE+" havuç.") || !bank(-FUR_PRICE)) return;
+      if(!confirm("Tavşanının rengi "+furs[color][0]+" olsun mu? "+FUR_PRICE+" havuç.")) return;
     }
-    me.color=color; mine=me; saveMine(); sound([440,660]); again(`[data-fur="${me.color}"]`);
+    const next={...me,color};
+    if(!trade(trying?0:FUR_PRICE,"yuva.dolap",next)) return;
+    mine=next; sound([440,660]); again(`[data-fur="${color}"]`);
   });
   panel.querySelectorAll("[data-shelf]").forEach(b=>b.onclick=()=>{ shelf=+b.dataset.shelf; again(`[data-shelf="${shelf}"]`); });
   panel.querySelectorAll("[data-halil]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.halil, {name,price}=halil[id], pick=`[data-halil="${id}"]`;
     if(me.own.includes(id)) return again(pick,name+" Kaçış’taki dolapta seni bekliyor.");
-    if(!bank(-price)) { sound([220]); return again(pick,name+" için "+tl(price-balance())+" 🥕 daha gerekiyor."); }
-    me.own.push(id); saveMine(); sound([523,784]); again(pick,name+" alındı! Kaçış’ta Halil’e giydir.");
+    if(balance()<price) { sound([220]); return again(pick,name+" için "+tl(price-balance())+" 🥕 daha gerekiyor."); }
+    const next={...me,own:[...me.own,id]};
+    if(!trade(price,"yuva.dolap",next)) return;
+    mine=next; sound([523,784]); again(pick,name+" alındı! Kaçış’ta Halil’e giydir.");
   });
   panel.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
-    const id=b.dataset.wear, {name,price}=outfits[id], owned=me.own.includes(id), ok=wear(me,id,n=>bank(-n));
-    saveMine(); sound(ok?[523,784]:[220]);
-    again(`[data-wear="${id}"]`, !ok?name+" için "+tl(price-balance())+" 🥕 daha gerekiyor.":owned?"":name+" artık senin!");
+    const id=b.dataset.wear, {name,price}=outfits[id], owned=me.own.includes(id);
+    const next={...me,own:[...me.own],on:{...me.on}}, pick=`[data-wear="${id}"]`;
+    if(!wear(next,id,n=>balance()>=n)) {
+      sound([220]); return again(pick,name+" için "+tl(price-balance())+" 🥕 daha gerekiyor.");
+    }
+    if(!trade(owned?0:price,"yuva.dolap",next)) return;
+    mine=next; sound([523,784]);
+    again(pick,owned?"":name+" artık senin!");
   });
 }
 

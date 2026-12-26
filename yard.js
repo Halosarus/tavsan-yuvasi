@@ -74,8 +74,12 @@ const kinds = [
   ["scarecrow", "Korkuluk", 300, "Tırtılları yavaşlatır", 52, "Tarla"], ["well", "Kuyu", 900, "Bitkiler hiç susuz kalmaz", 50, "Yapı"], ["pine", "Çam", 160, "Süs", 60, "Süs"],
   ["chicken", "Tavuk", 500, "Az tırtıl yer", 32, "Hayvan"], ["arch", "Gül kemeri", 900, "Süs", 58, "Süs"]
 ].map(([key, name, price, role, size, group, view = "0 0 60 60"]) => ({ key, name, price, role, size, group, view }));
+const matureIcons = [];
 const drawKind = (k, g = 100) => {
+  if (g === 100 && matureIcons[k]) return matureIcons[k];
   const { key, view, group } = kinds[k], small = group === "Bitki" && PLANTS[k] && g < 55;
-  return `<svg viewBox="${view}" aria-hidden="true">${small ? g < 25 ? sprout : young : art[key](g)}</svg>`;
+  const svg = `<svg viewBox="${view}" aria-hidden="true">${small ? g < 25 ? sprout : young : art[key](g)}</svg>`;
+  if (g === 100) matureIcons[k] = svg;
+  return svg;
 };
 if (typeof module !== "undefined") module.exports = { kinds };

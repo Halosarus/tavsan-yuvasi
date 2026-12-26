@@ -97,8 +97,7 @@ const domino = { cells: [[0, 0], [0, 1]], color: 1, bunny: 0 };
   assert.ok(isOver(s));
 }
 // Açgözlü bot: kurallar tutarlı mı, oyun makul sürede bitiyor mu?
-const stats = [];
-for (let g = 0; g < 60; g++) {
+function playBot() {
   const s = newGame(); let moves = 0, kings = 0, merges = 0;
   while (!isOver(s) && moves < 2000) {
     const all = s.tray.flatMap((p, i) => p ? spots(s.board, p).map(a => [i, ...a]) : []);
@@ -110,7 +109,19 @@ for (let g = 0; g < 60; g++) {
     assert.ok(e); assert.equal(fullLines(s.board).length, 0); assert.ok(s.board.every(x => !x || x.bunny < 3));
     moves++; kings += e.king; merges += e.merges.length;
   }
-  stats.push([moves, merges, kings, s.score]);
+  return [moves, merges, kings, s.score];
+}
+const stats = [];
+{ // Bot ve parça dağıtımı aynı diziyi kullansın, diğer testler etkilenmesin.
+  const random = Math.random;
+  let seed = 20261227;
+  try {
+    Math.random = () => {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 2 ** 32;
+    };
+    for (let g = 0; g < 60; g++) stats.push(playBot());
+  } finally { Math.random = random; }
 }
 const avg = i => Math.round(stats.reduce((a, x) => a + x[i], 0) / stats.length);
 console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kral, ${avg(3)} puan`);
@@ -286,4 +297,41 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     assert.equal(await ask("/baska.png", { clientId: "b" }), ok);
     assert.deepEqual(put, ["https://x/baska.png"]);
   })().catch(e => { console.error(e); process.exitCode = 1; });
+}
+{ // Ay Patikası: her bölüm sabit üç parçayla, önizlemenin gösterdiği hamlelerle çözülebilir.
+  const { MOON, moonGame, lightsLeft, moonTotal } = require("./moon.js");
+  const paths = [
+    [[1,3,3]],
+    [[2,1,2],[1,6,2]],
+    [[0,2,3]],
+    [[2,3,3]],
+    [[2,3,1],[0,3,3]],
+    [[2,1,1],[0,6,5]],
+    [[2,3,0],[0,3,3]],
+    [[1,4,1],[0,3,3],[2,4,4]],
+    [[1,3,3],[0,5,1],[2,5,4]]
+  ];
+  assert.equal(paths.length, MOON.length);
+  paths.forEach((moves, index) => {
+    const s = moonGame(index + 1), initial = structuredClone(s);
+    assert.equal(s.board.length, N * N);
+    assert.equal(fullLines(s.board).length, 0);
+    assert.equal(s.tray.length, 3);
+    assert.ok(s.tray.every(p => p.cells[p.bunny]));
+    assert.equal(lightsLeft(s), moonTotal(index + 1) - moonTotal(index));
+    for (const move of moves) {
+      const before = structuredClone(s), preview = previewMove(s, ...move);
+      assert.deepEqual(s, before);
+      assert.ok(preview && lightsLeft(s), "Bölüm " + s.moon);
+      const e = place(s, ...move);
+      assert.deepEqual(preview.cleared, e.cleared);
+      assert.equal(lightsLeft(before) - lightsLeft(s), e.cleared.filter(x => x.light).length);
+    }
+    assert.equal(s.tray.filter(Boolean).length, 3 - moves.length);
+    assert.equal(lightsLeft(s), 0, "Bölüm " + s.moon);
+    assert.deepEqual(moonGame(index + 1), initial);
+  });
+  const stuck = moonGame(1);
+  for (const move of [[0,0,0],[1,0,2],[2,0,7]]) place(stuck, ...move);
+  assert.ok(isOver(stuck) && lightsLeft(stuck) > 0);
 }

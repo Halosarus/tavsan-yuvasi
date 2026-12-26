@@ -63,13 +63,14 @@ function ecoStep(e, yard, sky, random = Math.random) {
   // Büyüme
   const light = [1.4, 1, .25, 1, .7][sky], flying = sky === 1 || sky === 2 || sky === 4 ? .25 : 1;
   const pollen = (.04 + (has(BEE) ? .4 : 0) + (has(BUTTERFLY) ? .25 : 0)) * flying;
+  const windmill = has(WINDMILL), capacity = basketSize(yard);
   for (const o of plants) {
-    const [speed, base, needsPollen, name] = PLANTS[o.k], food = base + (has(WINDMILL) && (o.k === CARROTS || o.k === WHEAT) ? 1 : 0);
+    const [speed, base, needsPollen, name] = PLANTS[o.k], food = base + (windmill && (o.k === CARROTS || o.k === WHEAT) ? 1 : 0);
     let g = o.g ?? 10;
     // Tırtıl büyümeyi yavaşlatır ama geri götürmez; yoksa solan bitki sulansa da toparlanamaz.
     g = clamp(g + (e.water < 12 ? -1.5 : speed * light * (.35 + .65 * e.soil / 100) * (e.water > 92 ? .5 : 1) * (1 - e.pests / 24)));
-    if (g >= 100 && e.basket < basketSize(yard) && random() < (needsPollen ? pollen : .4)) {
-      e.basket = Math.min(basketSize(yard), e.basket + food);
+    if (g >= 100 && e.basket < capacity && random() < (needsPollen ? pollen : .4)) {
+      e.basket = Math.min(capacity, e.basket + food);
       e.litter = clamp(e.litter + 3);
       g = 35;
       note(e, !needsPollen ? `${name} olgunlaştı, sepete ${food} 🥕`

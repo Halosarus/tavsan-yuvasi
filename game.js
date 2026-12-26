@@ -153,11 +153,17 @@ function place(state, i, r, c) {
   snow(state);
 
   tray[i] = null;
-  if (tray.every(p => !p)) state.tray = state.daily ? state.queue.splice(0, 3) : deal(board);
+  if (!state.moon && tray.every(p => !p)) state.tray = state.daily ? state.queue.splice(0, 3) : deal(board);
   return { ...move, allClear, gained };
 }
 
-const isOver = s => !s.tray.some(p => p && spots(s.board, p).length);
+function isOver({ board, tray }) {
+  for (const piece of tray) {
+    if (!piece) continue;
+    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (fits(board, piece, r, c)) return false;
+  }
+  return true;
+}
 
 if (typeof module !== "undefined")
   module.exports = { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot, dailyGame, DAILY_PIECES };
