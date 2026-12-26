@@ -64,7 +64,8 @@ function ecoStep(e, yard, sky, random = Math.random) {
   for (const o of plants) {
     const [speed, base, needsPollen, name] = PLANTS[o.k], food = base + (has(WINDMILL) && (o.k === CARROTS || o.k === WHEAT) ? 1 : 0);
     let g = o.g ?? 10;
-    g = clamp(g + (e.water < 12 ? -1.5 : speed * light * (.35 + .65 * e.soil / 100) * (e.water > 92 ? .5 : 1)) - e.pests * .09);
+    // Tırtıl büyümeyi yavaşlatır ama geri götürmez; yoksa solan bitki sulansa da toparlanamaz.
+    g = clamp(g + (e.water < 12 ? -1.5 : speed * light * (.35 + .65 * e.soil / 100) * (e.water > 92 ? .5 : 1) * (1 - e.pests / 24)));
     if (g >= 100 && e.basket < basketSize(yard) && random() < (needsPollen ? pollen : .4)) {
       e.basket = Math.min(basketSize(yard), e.basket + food);
       e.litter = clamp(e.litter + 3);
@@ -99,7 +100,11 @@ function ecoCatchUp(e, yard, now, skyAt, random) {
 }
 // Bulmacadaki hamle bahçeyi besler: sıra sular, birleşme gübreler, Kral hepsini canlandırır.
 function ecoMove(e, yard, move, sky, random) {
-  e.water = clamp(e.water + 7 * move.lines);
+  // Bir sıra, kurumuş toprağı da solma sınırının epey üstüne çıkarır.
+  if (move.lines) {
+    if (e.water < 12 && yard.some(o => PLANTS[o.k])) note(e, "Su geldi, solan bitkiler canlanıyor");
+    e.water = clamp(Math.max(e.water, 30) + 7 * move.lines);
+  }
   e.soil = clamp(e.soil + 2 * move.merges.length);
   if (move.king) {
     e.pests = 0;

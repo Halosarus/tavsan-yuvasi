@@ -174,6 +174,15 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     return { food, e };
   };
   const full = run(all);
+  { // Solan bitki toparlanır: tek sıra canlandırır, sulanan bitki tırtıl, yorgun toprak ve karda bile geri gitmez
+    for (const sky of [0, 1, 2, 3, 4]) for (const kinds of [[0], [0, 2, 3, 4, 6, 8, 12, 13], [0, 0, 0, 2, 3, 3, 4, 4, 6, 8, 12, 12]]) {
+      const e = Object.assign(E.newEco(0), { water: 0, soil: 0, pests: 20 }), garden = yardOf(kinds);
+      garden.forEach(o => o.g = 5);
+      E.ecoMove(e, garden, { lines: 1, merges: [], king: false }, sky, () => .99);
+      assert.ok(e.water >= 12, `hava ${sky}: bir sıra solgunluğu gidermeli`);
+      for (let k = 0; k < 40; k++) { const before = garden.map(o => o.g); E.ecoMove(e, garden, { lines: k % 4 ? 0 : 1, merges: [], king: false }, sky, () => .99); assert.ok(e.water >= 12); garden.forEach((o, i) => assert.ok(o.g > before[i], `hava ${sky}: sulanan ${o.k} büyümeli`)); }
+    }
+  }
   { // geniş bahçe daha çok bitkiyi besler; dar alana sıkışınca toprak yorulur
     const crowd = plots => { const e = E.newEco(0); e.plots = plots; const y = yardOf([...all, ...all, ...all]); let food = 0; for (let k = 0; k < 3000; k++) { E.ecoStep(e, y, Math.floor(k / 3) % 5); food += e.basket; e.basket = 0; } return food; };
     assert.ok(crowd(3) > crowd(1) * 1.5);
