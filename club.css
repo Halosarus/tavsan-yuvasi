@@ -149,3 +149,9 @@ body[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(ci
 .wheel circle { fill:#fff4dc; stroke:#8a4b24; stroke-width:2.5 }
 .odds { display:grid; grid-template-columns:1fr 1fr; gap:4px 18px; font-size:14px }
 .odds span { display:flex; justify-content:space-between }
+/* Boyutlandırma: başparmağın altında, bahçenin iki yanında. Gökyüzünde durur ki parçaları örtmesin. */
+.stage { position:relative }
+#panel .stage .size { position:absolute; left:8px; top:8px; width:58px; height:58px; margin:0; padding:0; border-radius:50%; background:#fff; color:#2f7a20; font:800 34px/1 system-ui,sans-serif; box-shadow:0 3px 8px #0006; z-index:2; touch-action:none; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none }
+#panel .stage .size.more { left:auto; right:8px }
+#panel .stage .size:active { background:#d9f2c6; scale:.94 }
+@media (pointer:coarse) { .eco .grip { display:none } } /* parmakla tutulamıyor, küçük parçanın üstünü örtüyordu */

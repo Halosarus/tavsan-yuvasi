@@ -122,7 +122,7 @@ function menu() {
     <button id="turn">↻ Döndür<br>1 🥕</button><button id="mix">🔀 Dağıt<br>4 🥕</button><button id="bomb">💥 Patlat<br>6 🥕</button></div>${state.daily?"<p>Günün Yuvası’nda güçler kapalı; herkes eşit oynar.</p>":""}</section>
     <section><h2>Günlük görevler</h2>${missions.map(([name,n],i)=>`<p>${name} · ${Math.min(n,p.counts[i])}/${n}<b>${p.paid[i]?"✓ Alındı":"+6 🥕"}</b></p>`).join("")}
     <p>Ödüller otomatik eklenir. Gece yarısı yenilenir.</p></section>
-    <section><h2>Bahçem</h2><p>Birleşme +1, temizlenen sıra +2 🥕. Havuçlar Kaçış ile ortak.</p>
+    <section><h2>Bahçem</h2><p>Birleşme +1, temizlenen sıra +2 🥕; hepsi ${tl(RATE)} katıyla eklenir. Havuçlar Kaçış ile ortak.</p>
     <button id="toGarden">🌿 Bahçeme git${p.eco.basket?" · 🧺 "+p.eco.basket+" 🥕":""}</button></section>
     <section><h2>Gizli geçitler</h2>${gates.map(([n,name],i)=>`<button id="gate${i}" ${available(i)?"":"disabled"}>${state["gate"+i]?"✓":available(i)?"🌀":"🔒"} ${name} · ${n} puan</button>`).join("")}
     <p>2500 puanda Tavşan Kaçışı’na geçersin.</p></section>
@@ -193,13 +193,13 @@ function garden(say="") {
   tend(); updateClub();
   const seenX=panel.querySelector(".land")?.scrollLeft||0, wide=plots(), MAX_ITEMS=maxItems();
   const p=profile, e=p.eco, yard=p.yard, out=planted(yard), stored=yard.filter(o=>o.d), editing=edit!==null, chosen=yard[edit], worms=e.pests<1.2?0:Math.min(6,Math.ceil(e.pests/3));
-  show(`<div class="land" tabindex="0" aria-label="Bahçe, yana kaydır"><div class="eco ${editing?"editing":""}" data-sky="${state.sky}" style="width:${wide*100}%">
+  show(`<div class="stage"><div class="land" tabindex="0" aria-label="Bahçe, yana kaydır"><div class="eco ${editing?"editing":""}" data-sky="${state.sky}" style="width:${wide*100}%">
     ${Array.from({length:wide},(_,i)=>`<div class="tile ${i%2?"turned":""}" style="left:${i*100/wide}%;width:${100/wide+.2}%"></div>`).join("")}
     ${yard.map((o,n)=>o.d?"":`<button class="it ${n===edit?"chosen":""}" data-n="${n}" aria-label="${kinds[o.k].name}"><span class="${PLANTS[o.k]?(e.water<12?"dry ":"")+(o.g>=100?"ripe":""):o.k===BEE||o.k===BUTTERFLY?"fly2":""}">${drawKind(o.k,o.g??10)}</span>${n===edit?`<i class="grip ${o.x%100>50?"left":""}" aria-hidden="true">⤢</i>`:""}</button>`).join("")}
     ${editing?"":Array.from({length:worms},(_,k)=>`<button class="it worm" aria-label="Tırtıl" style="left:${8+(k*37)%84}%;bottom:${k%2?34:3}%;width:26px;z-index:101"><span><svg viewBox="0 20 60 34">${art.worm()}</svg></span></button>`).join("")
       +(e.guest?`<button class="it guest" aria-label="${visitors[e.guest.i][0]}" style="left:${74/wide}%;bottom:22%;width:50px;z-index:99"><span><svg viewBox="0 0 60 60">${guests[e.guest.i]()}</svg></span></button>`:"")
-      +`<div class="mine" style="left:${88/wide}%">${avatar()}</div>`}</div></div>
-    <p class="say2" aria-live="polite">${say||(editing?chosen?"Sürükle: taşı. Köşedeki tutamacı çek: boyutlandır.":"Bir parçaya dokun; taşı ya da boyutlandır.":gardenTip(e,out))}</p>
+      +`<div class="mine" style="left:${88/wide}%">${avatar()}</div>`}</div></div>${chosen?`<button class="size" data-by="-.1" aria-label="Küçült">−</button><button class="size more" data-by=".1" aria-label="Büyüt">+</button>`:""}</div>
+    <p class="say2" aria-live="polite">${say||(editing?chosen?"Sürükle: taşı. Yanlardaki − ve + ile boyutlandır.":"Bir parçaya dokun; taşı ya da boyutlandır.":gardenTip(e,out))}</p>
     <div class="actions">${editing
       ?`<button id="flip" ${chosen?"":"disabled"}>↔ Çevir</button><button id="store" ${chosen?"":"disabled"}>📦 Depo</button><button id="sell" ${chosen?"":"disabled"}>Sat${chosen?" +"+refund(chosen):""}</button><button id="done">✓ Bitti</button>`
       :`<button id="harvest" ${e.basket?"":"disabled"}>🧺 Topla · ${e.basket}/${basketSize(out)}</button><button id="arrange">✏️ Düzenle</button>`}</div>
@@ -243,6 +243,16 @@ function garden(say="") {
     if(!bank(-p)) return;
     yard.push({k,p,...emptySpot()});
     edit=yard.length-1; saveProfile(); sound([523,784]); garden(kinds[k].name+" hazır. Sürükleyip yerine koy.");
+  });
+  // Dokununca bir adım, basılı tutunca sürekli büyür ya da küçülür.
+  panel.querySelectorAll(".size").forEach(b=>{
+    const el=scene.querySelector(".chosen"), step=()=>{resize(chosen,(chosen.s||1)+ +b.dataset.by); placeItem(el,chosen); tell(kinds[chosen.k].name+": %"+Math.round(chosen.s*100)+" boyut.");};
+    let timer=0;
+    const stop=()=>{if(timer) {clearInterval(timer); timer=0; saveProfile();}};
+    b.onpointerdown=ev=>{if(ev.button) return; ev.preventDefault(); stop(); b.setPointerCapture(ev.pointerId); step(); let held=0; timer=setInterval(()=>{if(++held>3) step();},100);};
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=stop;
+    b.onclick=ev=>{if(!ev.detail) {step(); saveProfile();}}; // klavye
+    b.oncontextmenu=ev=>ev.preventDefault();
   });
   if(editing) {
     $("done").onclick=()=>{edit=null; saveProfile(); garden();};

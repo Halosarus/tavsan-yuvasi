@@ -25,8 +25,8 @@ function progress(p, move) {
   });
   return reward;
 }
-// Kazanılan her havuç 1,2 kat; küsurat sonraki kazanca devreder.
-const RATE = 1.2;
+// Kazanılan her havuç 1,5 kat; küsurat sonraki kazanca devreder.
+const RATE = 1.5;
 function earn(p, amount) {
   const total = (p.part || 0) + amount * RATE, whole = Math.floor(total + 1e-6);
   p.part = Math.max(0, total - whole);

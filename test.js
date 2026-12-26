@@ -128,7 +128,7 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
 {
   const {progress,daily,rotatePiece,earn} = require("./garden.js"), {outfits,sets,halil,wornSet,wear} = require("./outfits.js");
   const purse={}; let got=0; for(let i=0;i<100;i++) got+=earn(purse,1);
-  assert.equal(got,120); assert.equal(earn(purse,0),0); assert.equal(earn({},5),6);
+  assert.equal(got,150); assert.equal(earn(purse,0),0); assert.equal(earn({},4),6);
   const me={own:[],on:{}}; let money=600;
   const byShelf=Object.groupBy(Object.values(outfits),o=>o.slot);
   assert.equal(Object.keys(outfits).length,150);
