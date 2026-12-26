@@ -380,7 +380,7 @@ function play(i, r, c) {
   const flakes = state.flakes || [], e = place(state, i, r, c);
   if (!e) return false;
   const reward = earn(profile, progress(profile, e) + (state.sky === 1 ? e.lines : 0) + (wornSet(mine) ? e.lines : 0)); // yağmur ve tam takım: sıra başına bir havuç daha
-  ecoMove(profile.eco, profile.yard, e, state.sky);
+  ecoMove(profile.eco, planted(profile.yard), e, state.sky);
   bank(reward + takeGift());
   if (!state.daily) store.set("rekor", best = Math.max(best, state.score));
   saveGame();

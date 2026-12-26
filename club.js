@@ -17,7 +17,7 @@ if (profile.me) { saveMine(); delete profile.me; }
 profile.eco ??= newEco(Date.now());
 const takeGift = () => { const gift = profile.eco.gift || 0; profile.eco.gift = 0; return gift; };
 function tend() {
-  const auto = Math.floor(Date.now()/ECO_STEP), steps = ecoCatchUp(profile.eco, profile.yard, Date.now(), k => profile.sky < 0 ? (auto+k)%5 : profile.sky);
+  const auto = Math.floor(Date.now()/ECO_STEP), steps = ecoCatchUp(profile.eco, planted(profile.yard), Date.now(), k => profile.sky < 0 ? (auto+k)%5 : profile.sky);
   if (steps) bank(takeGift());
   return steps;
 }
@@ -59,7 +59,7 @@ weather();
 function available(i) { return !state.daily && state.score>=gates[i][0] && !state["gate"+i]; }
 function updateClub() {
   $("club").textContent = (gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
-  const e = profile.eco, shown = profile.yard.filter((o,i,all)=>kinds[o.k].group!=="Süs" && all.findIndex(x=>x.k===o.k)===i).slice(0,12);
+  const e = profile.eco, shown = planted(profile.yard).filter((o,i,all)=>kinds[o.k].group!=="Süs" && all.findIndex(x=>x.k===o.k)===i).slice(0,12);
   $("grove").innerHTML = (shown.map(o=>`<span class="${o.k===BUTTERFLY||o.k===BEE?"fly2":""}">${drawKind(o.k,o.g??10)}</span>`).join("") || "<b>🌱 Bahçeni kur</b>")+(e.basket>=10?`<b>🧺${e.basket}</b>`:"");
   $("me").innerHTML = avatar();
   const saved = todaysGame();
@@ -190,22 +190,23 @@ const placeItem=(el,o)=>{
 function garden(say="") {
   tend(); updateClub();
   const seenX=panel.querySelector(".land")?.scrollLeft||0, wide=plots(), MAX_ITEMS=maxItems();
-  const p=profile, e=p.eco, yard=p.yard, editing=edit!==null, chosen=yard[edit], worms=e.pests<1.2?0:Math.min(6,Math.ceil(e.pests/3));
+  const p=profile, e=p.eco, yard=p.yard, out=planted(yard), stored=yard.filter(o=>o.d), editing=edit!==null, chosen=yard[edit], worms=e.pests<1.2?0:Math.min(6,Math.ceil(e.pests/3));
   show(`<div class="land" tabindex="0" aria-label="Bahçe, yana kaydır"><div class="eco ${editing?"editing":""}" data-sky="${state.sky}" style="width:${wide*100}%">
     ${Array.from({length:wide},(_,i)=>`<div class="tile ${i%2?"turned":""}" style="left:${i*100/wide}%;width:${100/wide+.2}%"></div>`).join("")}
-    ${yard.map((o,n)=>`<button class="it ${n===edit?"chosen":""}" data-n="${n}" aria-label="${kinds[o.k].name}"><span class="${PLANTS[o.k]?(e.water<12?"dry ":"")+(o.g>=100?"ripe":""):o.k===BEE||o.k===BUTTERFLY?"fly2":""}">${drawKind(o.k,o.g??10)}</span>${n===edit?`<i class="grip ${o.x%100>50?"left":""}" aria-hidden="true">⤢</i>`:""}</button>`).join("")}
+    ${yard.map((o,n)=>o.d?"":`<button class="it ${n===edit?"chosen":""}" data-n="${n}" aria-label="${kinds[o.k].name}"><span class="${PLANTS[o.k]?(e.water<12?"dry ":"")+(o.g>=100?"ripe":""):o.k===BEE||o.k===BUTTERFLY?"fly2":""}">${drawKind(o.k,o.g??10)}</span>${n===edit?`<i class="grip ${o.x%100>50?"left":""}" aria-hidden="true">⤢</i>`:""}</button>`).join("")}
     ${editing?"":Array.from({length:worms},(_,k)=>`<button class="it worm" aria-label="Tırtıl" style="left:${8+(k*37)%84}%;bottom:${k%2?34:3}%;width:26px;z-index:101"><span><svg viewBox="0 20 60 34">${art.worm()}</svg></span></button>`).join("")
       +(e.guest?`<button class="it guest" aria-label="${visitors[e.guest.i][0]}" style="left:${74/wide}%;bottom:22%;width:50px;z-index:99"><span><svg viewBox="0 0 60 60">${guests[e.guest.i]()}</svg></span></button>`:"")
       +`<div class="mine" style="left:${88/wide}%">${avatar()}</div>`}</div></div>
-    <p class="say2" aria-live="polite">${say||(editing?chosen?"Sürükle: taşı. Köşedeki tutamacı çek: boyutlandır.":"Bir parçaya dokun; taşı ya da boyutlandır.":gardenTip(e,yard))}</p>
+    <p class="say2" aria-live="polite">${say||(editing?chosen?"Sürükle: taşı. Köşedeki tutamacı çek: boyutlandır.":"Bir parçaya dokun; taşı ya da boyutlandır.":gardenTip(e,out))}</p>
     <div class="actions">${editing
-      ?`<button id="flip" ${chosen?"":"disabled"}>↔ Çevir</button><button id="sell" ${chosen?"":"disabled"}>Kaldır${chosen?" +"+refund(chosen):""}</button><button id="done">✓ Bitti</button>`
-      :`<button id="harvest" ${e.basket?"":"disabled"}>🧺 Topla · ${e.basket}/${basketSize(yard)}</button><button id="arrange">✏️ Düzenle</button>`}</div>
+      ?`<button id="flip" ${chosen?"":"disabled"}>↔ Çevir</button><button id="store" ${chosen?"":"disabled"}>📦 Depo</button><button id="sell" ${chosen?"":"disabled"}>Sat${chosen?" +"+refund(chosen):""}</button><button id="done">✓ Bitti</button>`
+      :`<button id="harvest" ${e.basket?"":"disabled"}>🧺 Topla · ${e.basket}/${basketSize(out)}</button><button id="arrange">✏️ Düzenle</button>`}</div>
     ${wide<=LAND_PRICES.length?`<button id="land" ${balance()<LAND_PRICES[wide-1]?"disabled":""}>➕ Yeni alan aç (${wide+1}/${LAND_PRICES.length+1}) · ${tl(LAND_PRICES[wide-1])} 🥕</button>`:""}
+    ${editing&&stored.length?`<section><h2>Depo · ${stored.length}</h2><div class="shop">${yard.map((o,n)=>o.d?`<button data-stored="${n}"><span class="pic">${drawKind(o.k,o.g??10)}</span>${kinds[o.k].name}<b>Yerleştir</b></button>`:"").join("")}</div></section>`:""}
     <section><h2>Bahçeye ekle · ${yard.length}/${MAX_ITEMS}</h2><div class="tabs five">${["Tarla","Bitki","Hayvan","Yapı","Süs"].map(t=>`<button data-plot="${t}" aria-pressed="${t===plot}">${t}</button>`).join("")}</div>
     <div class="shop">${kinds.map((kd,k)=>[kd,k]).filter(([kd])=>kd.group===plot).sort((a,b)=>a[0].price-b[0].price).map(([kd,k])=>{const n=owned(k), full=n>=limitOf(k)||yard.length>=MAX_ITEMS;
       return `<button data-plant="${k}" ${full||balance()<priceOf(k)?"disabled":""}><span class="pic">${drawKind(k)}</span>${kd.name}${n?" ×"+n:""}<small>${kd.role}</small><b>${full?"Dolu":tl(priceOf(k))+" 🥕"}</b></button>`;}).join("")}</div></section>
-    ${editing?"":`<section class="bars">${[["Su",e.water],["Toprak",e.soil],["Tırtıl",e.pests*5],["Denge",balanceOf(e,yard)]].map(([n,v])=>`<label>${n}<progress max="100" value="${Math.round(v)}"></progress><b>${Math.round(v)}</b></label>`).join("")}</section>
+    ${editing?"":`<section class="bars">${[["Su",e.water],["Toprak",e.soil],["Tırtıl",e.pests*5],["Denge",balanceOf(e,out)]].map(([n,v])=>`<label>${n}<progress max="100" value="${Math.round(v)}"></progress><b>${Math.round(v)}</b></label>`).join("")}</section>
     ${e.log.length?`<section><h2>Bahçe günlüğü</h2>${e.log.map(t=>`<p>${t}</p>`).join("")}</section>`:""}
     <section><h2>Konuk defteri · ${e.seen.length}/${visitors.length}</h2><div class="shop guests">${visitors.map(([name,hint],i)=>{const seen=e.seen.includes(i); return `<div class="${seen?"":"unknown"}"><svg viewBox="0 0 60 60" aria-hidden="true">${guests[i]()}</svg>${seen?name:`<small>${hint}</small>`}</div>`;}).join("")}</div></section>
     <section><h2>Nasıl işler?</h2><p>Bahçe her hamlede ve oyun kapalıyken 10 dakikada bir ilerler. Temizlenen sıra sular, birleşme gübreler, Kral her şeyi canlandırır. Hava da bahçeyi etkiler.</p></section>`}`,"Bahçem");
@@ -226,20 +227,26 @@ function garden(say="") {
     if(editing) arrangeItem(el,o,n,scene,land,again); else el.onclick=()=>tell(describe(o));
   });
   panel.querySelectorAll("[data-plot]").forEach(b=>b.onclick=()=>{plot=b.dataset.plot; again();});
+  // Görünen alandaki en boş yer; oyuncu oradan taşır.
+  const emptySpot=()=>{
+    const from=land.scrollLeft/land.clientWidth*100, room=o=>Math.min(99,...out.map(q=>Math.hypot(q.x-o.x,(q.y-o.y)*1.5)));
+    return Array.from({length:24},()=>({x:Math.round(from+12+rand(76)),y:3+rand(42)})).sort((a,b)=>room(b)-room(a))[0];
+  };
+  panel.querySelectorAll("[data-stored]").forEach(b=>b.onclick=()=>{
+    edit=+b.dataset.stored; const o=yard[edit]; delete o.d; Object.assign(o,emptySpot());
+    saveProfile(); sound([523,784]); garden(kinds[o.k].name+" depodan çıktı. Sürükleyip yerine koy.");
+  });
   panel.querySelectorAll("[data-plant]").forEach(b=>b.onclick=()=>{
     const k=+b.dataset.plant, p=priceOf(k);
     if(!bank(-p)) return;
-    // En boş yere koy; oyuncu oradan taşır.
-    const from=land.scrollLeft/land.clientWidth*100; // ekranda görünen alana
-    const tries=Array.from({length:24},()=>({k,p,x:Math.round(from+12+rand(76)),y:3+rand(42)}));
-    const room=o=>Math.min(99,...yard.map(q=>Math.hypot(q.x-o.x,(q.y-o.y)*1.5)));
-    yard.push(tries.sort((a,b)=>room(b)-room(a))[0]);
+    yard.push({k,p,...emptySpot()});
     edit=yard.length-1; saveProfile(); sound([523,784]); garden(kinds[k].name+" hazır. Sürükleyip yerine koy.");
   });
   if(editing) {
     $("done").onclick=()=>{edit=null; saveProfile(); garden();};
     $("flip").onclick=()=>{chosen.f=!chosen.f; saveProfile(); again();};
-    $("sell").onclick=()=>{bank(refund(chosen)); yard.splice(edit,1); edit=-1; saveProfile(); again(kinds[chosen.k].name+" kaldırıldı.");};
+    $("sell").onclick=()=>{bank(refund(chosen)); yard.splice(edit,1); edit=-1; saveProfile(); again(kinds[chosen.k].name+" satıldı.");};
+    $("store").onclick=()=>{chosen.d=true; edit=-1; saveProfile(); again(kinds[chosen.k].name+" depoda. İstediğin zaman geri koyarsın.");};
     return clearInterval(roam.timer);
   }
   $("arrange").onclick=()=>{edit=-1; garden();};
@@ -296,7 +303,7 @@ function roam() {
     if(!scene) return clearInterval(roam.timer);
     const wide=plots(), pos=el=>parseFloat(el.style.left), near=(el,x,far=70)=>Math.abs(pos(el)-x)*wide<far;
     const stroll=(el,far)=>Math.min(96,Math.max(4,pos(el)+(rand(far*2)-far)/wide)); // geniş bahçede bir uçtan ötekine ışınlanmasın
-    const ripe=profile.yard.filter(o=>PLANTS[o.k]&&o.g>=55), worms=[...scene.querySelectorAll(".worm")];
+    const ripe=planted(profile.yard).filter(o=>PLANTS[o.k]&&o.g>=55), worms=[...scene.querySelectorAll(".worm")];
     scene.querySelectorAll("[data-n]").forEach(el=>{
       const k=profile.yard[el.dataset.n]?.k;
       if(!MOVERS.includes(k)||!rand(4)) return;

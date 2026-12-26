@@ -10,6 +10,8 @@ const PLANTS = { [TULIP]: [5, 1, true, "laleyi"], [TREE]: [2.6, 3, false, "Elmal
 const ECO_STEP = 600000, ECO_MAX = 48;
 const clamp = (x, hi = 100) => Math.min(hi, Math.max(0, x));
 const newEco = now => ({ water: 60, soil: 60, litter: 0, pests: 0, basket: 0, seen: [], guest: null, log: [], t: now });
+// Depodaki parçalar (d) bahçede sayılmaz, büyümez. Kaçış oyunundaki köy de aynı işareti kullanır.
+const planted = yard => yard.filter(o => !o.d);
 const hasKind = (yard, k) => yard.some(o => o.k === k);
 const basketSize = yard => 40 + (hasKind(yard, BURROW) ? 80 : 0) + (hasKind(yard, BARN) ? 40 : 0);
 
@@ -113,4 +115,4 @@ function ecoMove(e, yard, move, sky, random) {
   }
   ecoStep(e, yard, sky, random);
 }
-if (typeof module !== "undefined") module.exports = { newEco, ecoStep, ecoCatchUp, ecoMove, balanceOf, basketSize, visitors, ECO_STEP };
+if (typeof module !== "undefined") module.exports = { planted, newEco, ecoStep, ecoCatchUp, ecoMove, balanceOf, basketSize, visitors, ECO_STEP };

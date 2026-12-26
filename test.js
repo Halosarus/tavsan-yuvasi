@@ -192,6 +192,14 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   for (const missing of [[1], [5, 7], [9]]) assert.ok(run(all.filter(i => !missing.includes(i))).food < full.food * .85, "eksik halka: " + missing);
   assert.equal(new Set(full.e.seen).size, full.e.seen.length);
   assert.equal(full.e.gift, full.e.seen.reduce((s, i) => s + (i === 11 ? 250 : 25), 0));
+  { // Depodaki parça (Kaçış'taki köyden de kaldırılabilir) büyümez, bahçede sayılmaz; kalanlar büyür
+    const e = E.newEco(0), yard = [{ k: 0, x: 0, y: 0, g: 10 }, { k: 2, x: 0, y: 0, g: 10, d: true }];
+    for (let k = 0; k < 5; k++) E.ecoMove(e, E.planted(yard), { lines: 1, merges: [], king: true }, 0);
+    assert.ok(yard[0].g > 10); assert.equal(yard[1].g, 10); assert.equal(yard.length, 2);
+    // Her çağrı depoyu ayıklamalı
+    const src = require("node:fs").readFileSync(__dirname + "/club.js", "utf8") + require("node:fs").readFileSync(__dirname + "/index.html", "utf8");
+    assert.doesNotMatch(src, /eco(CatchUp|Move)\(profile\.eco, profile\.yard/);
+  }
   const e = E.newEco(0); let n = 0;
   E.ecoCatchUp(e, yardOf(all), 30 * 864e5, () => (n++, 0)); assert.equal(n, 48); assert.equal(e.t, 30 * 864e5);
   E.ecoCatchUp(e, yardOf(all), 0, () => assert.fail("saat geri alınınca ilerlemez")); assert.equal(e.t, 0);
