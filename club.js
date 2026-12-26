@@ -54,11 +54,17 @@ function weather() {
   $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
   if (changed) drawBoard();
 }
-setInterval(() => { if (document.hidden || held || key) return; weather(); if (tend()) updateClub(); }, 30000);
+setInterval(() => {
+  if (document.hidden || held || key) return;
+  const ended = profile.boost && boostRate(profile) === 1;
+  if (ended) { delete profile.boost; saveProfile(); }
+  weather();
+  if (tend() || ended) updateClub();
+}, 30000);
 weather();
 function available(i) { return !state.daily && state.score>=gates[i][0] && !state["gate"+i]; }
 function updateClub() {
-  $("club").textContent = (giftDue()||profile.luck?.spins ? "🎁 " : "")+(gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
+  $("club").textContent = (boostRate(profile)>1 ? "⚡" : "")+(giftDue()||profile.luck?.spins ? "🎁 " : "")+(gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
   const e = profile.eco, shown = planted(profile.yard).filter((o,i,all)=>kinds[o.k].group!=="Süs" && all.findIndex(x=>x.k===o.k)===i).slice(0,12);
   $("grove").innerHTML = (shown.map(o=>`<span class="${o.k===BUTTERFLY||o.k===BEE?"fly2":""}">${drawKind(o.k,o.g??10)}</span>`).join("") || "<b>🌱 Bahçeni kur</b>")+(e.basket>=10?`<b>🧺${e.basket}</b>`:"");
   $("me").innerHTML = avatar();
@@ -109,6 +115,10 @@ function show(content, title="Yuvam") {
   if (!panel.open) panel.showModal();
   panel.scrollTop=0;
 }
+function boostLeft() {
+  const minutes=Math.ceil((profile.boost-Date.now())/60000), hours=Math.floor(minutes/60);
+  return (hours?hours+" sa ":"")+(minutes%60||!hours?minutes%60+" dk":"").trim();
+}
 function menu() {
   daily(profile);
   const p=profile;
@@ -118,6 +128,9 @@ function menu() {
     ${p.xp%500} / 500 puan · ${p.crowns} taç
     <p>Her taçta gelişir. Kral → Kraliçe → Efsanevi. Taç bonusu 3, 5 ve 7 🥕.</p></section>
     <section><h2>Şans</h2><button id="luck">${giftDue()?"🎁 Bugünkü ödülünü al":p.luck.spins?"🎡 Çarkı çevir"+(p.luck.spins>1?" ×"+p.luck.spins:""):"🎁 Ödül takvimi"}</button></section>
+    <section><h2>⚡ 2 kat havuç</h2><p>${boostRate(p)>1?`<b>Açık · ${boostLeft()} kaldı</b>`:"Süresi boyunca iki oyunda da kazandığın havuç 2 katına çıkar."}</p>
+    <div class="actions">${BOOSTS.map(([name,,price],i)=>`<button data-boost="${i}" ${spendable(p)<price?"disabled":""}>${name}<br><small style="white-space:nowrap">${tl(price)} puan</small></button>`).join("")}</div>
+    <p>Harcanabilir seviye puanın<b>${tl(spendable(p))}</b></p><p>Harcayınca seviyen düşmez. Günlük ödül ve çark katlanmaz.</p></section>
     <section><h2>Güçler</h2><div class="actions">
     <button id="turn">↻ Döndür<br>1 🥕</button><button id="mix">🔀 Dağıt<br>4 🥕</button><button id="bomb">💥 Patlat<br>6 🥕</button></div>${state.daily?"<p>Günün Yuvası’nda güçler kapalı; herkes eşit oynar.</p>":""}</section>
     <section><h2>Günlük görevler</h2>${missions.map(([name,n],i)=>`<p>${name} · ${Math.min(n,p.counts[i])}/${n}<b>${p.paid[i]?"✓ Alındı":"+6 🥕"}</b></p>`).join("")}
@@ -139,6 +152,12 @@ function menu() {
   gates.forEach((_,i)=>$("gate"+i).onclick=()=>mini(i));
   $("toGarden").onclick=()=>garden();
   $("luck").onclick=()=>!giftDue()&&p.luck.spins?wheelPanel():giftPanel();
+  panel.querySelectorAll("[data-boost]").forEach(b=>b.onclick=()=>{
+    const [name,,price]=BOOSTS[b.dataset.boost];
+    if(!confirm(name+" boyunca 2 kat havuç için "+tl(price)+" seviye puanı harcansın mı?") || !buyBoost(p,+b.dataset.boost)) return;
+    saveProfile(); updateClub(); sound([523,659,784,1047]);
+    const top=panel.scrollTop; menu(); panel.scrollTop=top;
+  });
   $("mix").disabled=state.daily || balance()<4;
   $("mix").onclick=()=>power(4,()=>state.tray=deal(state.board));
   $("turn").disabled=state.daily || balance()<1;

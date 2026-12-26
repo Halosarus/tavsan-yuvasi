@@ -27,8 +27,20 @@ function progress(p, move) {
 }
 // Kazanılan her havuç 1,5 kat; küsurat sonraki kazanca devreder.
 const RATE = 1.5;
+// Katlayıcı: seviye puanıyla alınır, süresince kazanılan havuç 2 kat olur. p.boost: bittiği an (ms); Kaçış oyunu da okur.
+// Harcanan puan ayrı tutulur (p.spent), seviye düşmez. [süre adı, saat, puan]
+const BOOSTS = [["1 saat", 1, 6000], ["2 saat", 2, 11000], ["1 gün", 24, 60000]];
+const spendable = p => p.xp - (p.spent || 0);
+const boostRate = (p, now = Date.now()) => p.boost > now ? 2 : 1;
+function buyBoost(p, i, now = Date.now()) {
+  const [, hours, price] = BOOSTS[i];
+  if (spendable(p) < price) return false;
+  p.spent = (p.spent || 0) + price;
+  p.boost = Math.max(now, p.boost || 0) + hours * 36e5; // sürerken alınan üstüne eklenir
+  return true;
+}
 function earn(p, amount) {
-  const total = (p.part || 0) + amount * RATE, whole = Math.floor(total + 1e-6);
+  const total = (p.part || 0) + amount * RATE * boostRate(p), whole = Math.floor(total + 1e-6);
   p.part = Math.max(0, total - whole);
   return whole;
 }
@@ -39,4 +51,4 @@ function rotatePiece(piece) {
 // Kendi tavşanın: [ad, kürk, göz, göz parıltısı]
 const furs = [["Pamuk", "#fff", "#3a2230", "#fff"], ["Gece", "#35303f", "#fff", "#35303f"], ["Duman", "#a9adb8", "#2b2733", "#fff"],
   ["Fındık", "#a66a41", "#2b1810", "#fff"], ["Krem", "#f3d9a8", "#3a2230", "#fff"]];
-if (typeof module !== "undefined") module.exports = { daily, progress, rotatePiece, earn };
+if (typeof module !== "undefined") module.exports = { daily, progress, rotatePiece, earn, BOOSTS, spendable, boostRate, buyBoost };

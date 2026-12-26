@@ -129,6 +129,15 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   const {progress,daily,rotatePiece,earn} = require("./garden.js"), {outfits,sets,halil,wornSet,wear} = require("./outfits.js");
   const purse={}; let got=0; for(let i=0;i<100;i++) got+=earn(purse,1);
   assert.equal(got,150); assert.equal(earn(purse,0),0); assert.equal(earn({},4),6);
+  { // Katlayıcı: puan yetmezse alınmaz, seviye puanı düşmez, süre üstüne eklenir, bitince kazanç eski haline döner
+    const {BOOSTS,spendable,boostRate,buyBoost} = require("./garden.js"), now=1e12, p={xp:BOOSTS[0][2]+BOOSTS[1][2]-1};
+    assert.equal(boostRate(p,now),1); assert.ok(buyBoost(p,0,now)); assert.equal(p.boost,now+36e5);
+    assert.ok(!buyBoost(p,1,now)); assert.equal(p.boost,now+36e5); assert.equal(spendable(p),BOOSTS[1][2]-1);
+    p.xp++; assert.ok(buyBoost(p,1,now+1000)); assert.equal(p.boost,now+3*36e5); assert.equal(spendable(p),0); assert.equal(p.xp,BOOSTS[0][2]+BOOSTS[1][2]);
+    assert.equal(boostRate(p,p.boost-1),2); assert.equal(boostRate(p,p.boost),1);
+    assert.equal(earn({boost:Date.now()+1e5},10),30); assert.equal(earn({boost:Date.now()-1},10),15);
+    BOOSTS.reduce((a,b)=>(assert.ok(b[2]>a[2]&&b[2]/b[1]<a[2]/a[1],"uzun süre daha pahalı ama saati daha uygun"),b));
+  }
   const me={own:[],on:{}}; let money=600;
   const byShelf=Object.groupBy(Object.values(outfits),o=>o.slot);
   assert.equal(Object.keys(outfits).length,150);
