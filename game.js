@@ -153,7 +153,7 @@ function place(state, i, r, c) {
   snow(state);
 
   tray[i] = null;
-  if (!state.moon && tray.every(p => !p)) state.tray = state.daily ? state.queue.splice(0, 3) : deal(board);
+  if (tray.every(p => !p)) state.tray = state.daily ? state.queue.splice(0, 3) : deal(board);
   return { ...move, allClear, gained };
 }
 

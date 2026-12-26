@@ -66,14 +66,14 @@ function apology() {
 }
 const skies = [["☀️ Güneş","Birleşme +10 puan"],["🌧️ Yağmur","Her sıra +1 🥕"],["❄️ Kar","Kar tanesi +15 puan"],["🌇 Gün batımı","Kombo daha uzun sürer"],["🌙 Gece","Kral 5×5 temizler"]];
 function weather() {
-  const sky = state.daily || state.moon ? state.sky : profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky, header = document.querySelector("header");
+  const sky = state.daily ? state.sky : profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky, header = document.querySelector("header");
   const changed = header.dataset.sky !== String(sky);
   state.sky = sky;
   snow(state);
   header.dataset.sky = document.body.dataset.sky = sky;
   document.querySelector('meta[name="theme-color"]').content = ["#8fd3ee","#5d7f99","#8ea6ba","#ec9289","#141a42"][sky];
   document.body.classList.toggle("night",sky===4);
-  if (!state.moon) $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
+  $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
   if (changed) drawBoard();
 }
 setInterval(() => {
@@ -87,8 +87,6 @@ weather();
 function available(i) { return !state.daily && state.score>=gates[i][0] && !state["gate"+i]; }
 let lastGrove, lastAvatar;
 function updateClub() {
-  if (state.moon) return;
-  $("trail").hidden = !!state.daily;
   $("club").textContent = (boostRate(profile)>1 ? "⚡" : "")+(giftDue()||profile.luck?.spins ? "🎁 " : "")+(gates.some((_,i)=>available(i)) ? "🌀 " : "")+"Yuvam 🥕"+balance();
   const e = profile.eco, shown = [], seen = new Set();
   for (const o of profile.yard) {
@@ -262,8 +260,7 @@ const placeItem=(el,o)=>{
   el.style.left=o.x/plots()+"%"; el.style.bottom=o.y+"%"; el.style.width=size*depth*(o.s||1)+"px";
   el.style.zIndex=Math.round(isFlat(o.k)?20-o.y/4:100-o.y);
 };
-function garden(say="", nightPreview=false) {
-  const showLights = edit === null && moonDone && !(state.daily && state.sky === 4);
+function garden(say="") {
   tend(); updateClub();
   const seenX=panel.querySelector(".land")?.scrollLeft||0, wide=plots(), MAX_ITEMS=maxItems();
   const p=profile, e=p.eco, yard=p.yard, out=planted(yard), stored=yard.filter(o=>o.d), editing=edit!==null, chosen=yard[edit], worms=e.pests<1.2?0:Math.min(6,Math.ceil(e.pests/3));
@@ -272,14 +269,12 @@ function garden(say="", nightPreview=false) {
     ${yard.map((o,n)=>o.d?"":`<button class="it ${n===edit?"chosen":""}" data-n="${n}" aria-label="${kinds[o.k].name}"><span class="${PLANTS[o.k]?(e.water<12?"dry ":"")+(o.g>=100?"ripe":""):o.k===BEE||o.k===BUTTERFLY?"fly2":""}">${drawKind(o.k,o.g??10)}</span>${n===edit?`<i class="grip ${o.x%100>50?"left":""}" aria-hidden="true">⤢</i>`:""}</button>`).join("")}
     ${editing?"":Array.from({length:worms},(_,k)=>`<button class="it worm" aria-label="Tırtıl" style="left:${8+(k*37)%84}%;bottom:${k%2?34:3}%;width:26px;z-index:101"><span><svg viewBox="0 20 60 34">${art.worm()}</svg></span></button>`).join("")
       +(e.guest?`<button class="it guest" aria-label="${visitors[e.guest.i][0]}" style="left:${74/wide}%;bottom:22%;width:50px;z-index:99"><span><svg viewBox="0 0 60 60">${guests[e.guest.i]()}</svg></span></button>`:"")
-      +gardenLights()
       +`<div class="mine" style="left:${88/wide}%">${avatar()}</div>`}</div></div>
     <p class="say2" aria-live="polite">${say||(editing?chosen?"Sürükle: taşı. Köşedeki tutamacı çek: boyutlandır.":"Bir parçaya dokun; taşı ya da boyutlandır.":gardenTip(e,out))}</p>
     <div class="actions">${editing
       ?`<button id="flip" ${chosen?"":"disabled"}>↔ Çevir</button><button id="store" ${chosen?"":"disabled"}>📦 Depo</button><button id="sell" ${chosen?"":"disabled"}>Sat${chosen?" +"+refund(chosen):""}</button><button id="done">✓ Bitti</button>`
       :`<button id="harvest" ${e.basket?"":"disabled"}>🧺 Topla · ${e.basket}/${basketSize(out)}</button><button id="arrange">✏️ Düzenle</button>`}</div>
     ${editing?"":farmButton()}
-    ${showLights ? `<button id="nightView"></button>` : ""}
     ${wide<=LAND_PRICES.length?`<button id="land" ${balance()<LAND_PRICES[wide-1]?"disabled":""}>➕ Yeni alan aç (${wide+1}/${LAND_PRICES.length+1}) · ${tl(LAND_PRICES[wide-1])} 🥕</button>`:""}
     ${editing&&stored.length?`<section><h2>Depo · ${stored.length}</h2><div class="shop">${yard.map((o,n)=>o.d?`<button data-stored="${n}"><span class="pic">${drawKind(o.k,o.g??10)}</span>${kinds[o.k].name}<b>Yerleştir</b></button>`:"").join("")}</div></section>`:""}
     <section><h2>Bahçeye ekle · ${yard.length}/${MAX_ITEMS}</h2><div class="tabs five">${["Tarla","Bitki","Hayvan","Yapı","Süs"].map(t=>`<button data-plot="${t}" aria-pressed="${t===plot}">${t}</button>`).join("")}</div>
@@ -293,14 +288,6 @@ function garden(say="", nightPreview=false) {
   const again=text=>{const top=panel.scrollTop; garden(text); panel.scrollTop=top;};
   land.scrollLeft=seenX;
   if(!editing) $("farm").onclick=goFarm;
-  if (showLights) {
-    const toggle = preview => {
-      scene.dataset.sky = preview ? 4 : state.sky;
-      $("nightView").textContent = preview ? "Önizlemeyi kapat" : "☾ " + moonTotal(moonDone) + " ateş böceği" + (state.sky === 4 ? " · Ay Patikası" : " · Geceyi gör");
-      $("nightView").onclick = state.sky === 4 ? showMoonMap : () => toggle(!preview);
-    };
-    toggle(nightPreview && state.sky !== 4);
-  }
   $("land")?.addEventListener("click",()=>{
     const price=LAND_PRICES[wide-1];
     if(!confirm("Bahçen yana doğru bir alan büyüsün mü? "+tl(price)+" havuç.") || !trade(price,"bahce",{...p,eco:{...e,plots:wide+1}})) return;
@@ -424,20 +411,24 @@ function roam() {
 // Kendi tavşanın ve dolabı
 let shelf=0, trying=false; // ilk seçimde renkler denenebilir
 const FUR_PRICE=500;
+let fitting={}; // denenen, henüz alınmamış kıyafetler {yer: kimlik}; pencere kapanınca unutulur
+panel.addEventListener("close",()=>fitting={});
 function wardrobe(note="") {
   const first=!mine, me=mine || {color:0,own:[],on:{}}, set=wornSet(me), [slot,,crop]=shelves[shelf]||[];
+  const look={...me,on:{...me.on,...fitting}}, tried=Object.values(fitting).filter(id=>!me.own.includes(id)), cost=tried.reduce((n,id)=>n+outfits[id].price,0), names=tried.map(id=>outfits[id].name).join(", ");
   if(first && !trying) { trying=true; panel.addEventListener("close",()=>trying=false,{once:true}); }
-  show(`<section class="hero">${avatar("",me)}<h2>${first?"Tavşanını seç":furs[me.color][0]}</h2>${first?"İlk seçimin ücretsiz.":set?"✨ "+set.name+" takımı tamam: her sıra +1 🥕":trying?"Bu pencere açıkken rengi ücretsiz değiştirebilirsin.":"Rengi değiştirmek "+FUR_PRICE+" 🥕."}</section>
+  show(`<section class="hero">${avatar("",look)}<h2>${first?"Tavşanını seç":furs[me.color][0]}</h2>${first?"İlk seçimin ücretsiz.":tried.length?"Deniyorsun: "+names:set?"✨ "+set.name+" takımı tamam: her sıra +1 🥕":trying?"Bu pencere açıkken rengi ücretsiz değiştirebilirsin.":"Rengi değiştirmek "+FUR_PRICE+" 🥕."}</section>
     <section><div class="furs">${furs.map(([name],i)=>`<button data-fur="${i}" aria-pressed="${!first&&i===me.color}">${avatar("",{color:i,on:{}})}${name}</button>`).join("")}</div></section>
     ${first?"":`<section><h2>Kıyafetler · ${me.own.length}/${Object.keys(outfits).length+Object.keys(halil).length}</h2>
     <div class="tabs">${[...shelves,[,"Takımlar"],[,"Halil"]].map(([,name],i)=>`<button data-shelf="${i}" aria-pressed="${i===shelf}">${name}</button>`).join("")}</div>
     ${shelf===6?`<div class="shop">${Object.entries(halil).map(([id,{name,price,crop,svg}])=>{const own=me.own.includes(id);
       return `<button data-halil="${id}" aria-pressed="${own}"><svg class="bn" viewBox="${crop}" aria-hidden="true">${svg}</svg>${name}<b>${own?"✓ Alındı":tl(price)+" 🥕"}</b></button>`;}).join("")}</div>`
-      :!slot?sets.map(s=>{const n=s.ids.filter(id=>me.own.includes(id)).length; return `<div class="set"><p><b>${s.icon} ${s.name}</b>${n}/5</p><div>${s.ids.map(id=>`<button data-wear="${id}" aria-pressed="${me.on[outfits[id].slot]===id}" aria-label="${outfits[id].name}" class="${me.own.includes(id)?"":"unknown"}"><svg class="bn" viewBox="${shelves.find(x=>x[0]===outfits[id].slot)[2]}" aria-hidden="true">${outfits[id].svg}</svg></button>`).join("")}</div><p>${n<5?"Eksikler "+tl((5-n)*s.price)+" 🥕":set===s?"✨ Üstünde":"Hepsini giyince parlar"}</p></div>`;}).join(""):""}
+      :!slot?sets.map(s=>{const n=s.ids.filter(id=>me.own.includes(id)).length; return `<div class="set"><p><b>${s.icon} ${s.name}</b>${n}/5</p><div>${s.ids.map(id=>`<button data-wear="${id}" aria-pressed="${look.on[outfits[id].slot]===id}" aria-label="${outfits[id].name}" class="${me.own.includes(id)?"":"unknown"}"><svg class="bn" viewBox="${shelves.find(x=>x[0]===outfits[id].slot)[2]}" aria-hidden="true">${outfits[id].svg}</svg></button>`).join("")}</div><p>${n<5?"Eksikler "+tl((5-n)*s.price)+" 🥕":set===s?"✨ Üstünde":"Hepsini giyince parlar"}</p></div>`;}).join(""):""}
     <div class="shop">${Object.keys(outfits).filter(id=>outfits[id].slot===slot).sort((a,b)=>outfits[a].price-outfits[b].price).map(id=>{
-      const {name,price,svg}=outfits[id], own=me.own.includes(id), on=me.on[slot]===id;
-      return `<button data-wear="${id}" aria-pressed="${on}"><svg class="bn" viewBox="${crop}" aria-hidden="true">${svg}</svg>${name}<b>${on?"Çıkar":own?"Giy":tl(price)+" 🥕"}</b></button>`;
-    }).join("")}</div><p aria-live="polite">${note||(slot?"Aldıkların Tavşan Kaçışı’nda da tavşanının üstünde.":shelf===6?"Çiftçi Halil’i Tavşan Kaçışı’ndaki dolapta giydirirsin.":"Bir takımın beş parçasını da giy: tavşanın parlar, temizlediğin her sıra +1 🥕 getirir.")}</p></section>`}`, first?"Hoş geldin":"Dolabım");
+      const {name,price,svg}=outfits[id], own=me.own.includes(id), on=look.on[slot]===id;
+      return `<button data-wear="${id}" aria-pressed="${on}"><svg class="bn" viewBox="${crop}" aria-hidden="true">${svg}</svg>${name}<b>${own?on?"Çıkar":"Giy":on?"✓ Deniyorsun":"Dene<br>"+tl(price)+" 🥕"}</b></button>`;
+    }).join("")}</div><p aria-live="polite">${note||(slot?"Aldıkların Tavşan Kaçışı’nda da tavşanının üstünde.":shelf===6?"Çiftçi Halil’i Tavşan Kaçışı’ndaki dolapta giydirirsin.":"Bir takımın beş parçasını da giy: tavşanın parlar, temizlediğin her sıra +1 🥕 getirir.")}</p>${me.own.length&&!me.iade?`<button id="code">Kodum var</button>`:""}</section>
+    ${tried.length?`<div class="tryon">${avatar("",look)}<button id="fitOff">Vazgeç</button><button id="fitBuy" ${balance()<cost?"disabled":""}>${balance()<cost?tl(cost-balance())+" 🥕 eksik":"Al · "+tl(cost)+" 🥕"}</button></div>`:""}`}`, first?"Hoş geldin":"Dolabım");
   const again=(pick,text)=>{
     const top=panel.scrollTop;
     updateClub(); wardrobe(text);
@@ -465,15 +456,37 @@ function wardrobe(note="") {
     mine=next; sound([523,784]); again(pick,name+" alındı! Kaçış’ta Halil’e giydir.");
   });
   panel.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
-    const id=b.dataset.wear, {name,price}=outfits[id], owned=me.own.includes(id);
-    const next={...me,own:[...me.own],on:{...me.on}}, pick=`[data-wear="${id}"]`;
-    if(!wear(next,id,n=>balance()>=n)) {
-      sound([220]); return again(pick,name+" için "+tl(price-balance())+" 🥕 daha gerekiyor.");
+    const id=b.dataset.wear, {slot}=outfits[id], pick=`[data-wear="${id}"]`, before=fitting[slot];
+    delete fitting[slot];
+    if(!me.own.includes(id)) { if(before!==id) fitting[slot]=id; }
+    else if(!before || me.on[slot]!==id) { // deneneni çıkarınca altındaki kıyafet zaten üstünde
+      const next={...me,own:[...me.own],on:{...me.on}};
+      wear(next,id);
+      if(!trade(0,"yuva.dolap",next)) return;
+      mine=next;
     }
-    if(!trade(owned?0:price,"yuva.dolap",next)) return;
-    mine=next; sound([523,784]);
-    again(pick,owned?"":name+" artık senin!");
+    sound([523,784]); again(pick);
   });
+  if(tried.length) {
+    const done=`[data-shelf="${shelf}"]`;
+    $("fitOff").onclick=()=>{ fitting={}; again(done); };
+    $("fitBuy").onclick=()=>{
+      const next={...me,own:[...me.own,...tried],on:look.on};
+      if(!trade(cost,"yuva.dolap",next)) return;
+      mine=next; fitting={}; sound([523,784]); again(done,names+" artık senin!");
+    };
+  }
+  // Kayıtlar yalnız oyuncunun kendi cihazında; iade bu yüzden kodla, bir kez yapılır. Kaçış "iade" işaretini görünce eski kopyasını geri yazmaz.
+  if(!first && me.own.length && !me.iade) $("code").onclick=()=>{
+    const code=prompt("Kodunu yaz:");
+    if(code===null) return;
+    if(code.trim().toLocaleUpperCase("tr")!=="BEYZA") return again("#code","Bu kod geçerli değil.");
+    const back=me.own.reduce((n,id)=>n+((outfits[id]||halil[id])?.price||0),0);
+    if(!confirm("Bütün kıyafetlerin ("+me.own.length+") silinip "+tl(back)+" havuç geri verilsin mi? Sonra istediklerini baştan alırsın.")) return;
+    const next={...me,own:[],on:{},iade:true};
+    if(!trade(-back,"yuva.dolap",next)) return;
+    mine=next; fitting={}; sound([523,659,784,1047]); again(`[data-shelf="${shelf}"]`,tl(back)+" 🥕 geri verildi. Dolabını baştan kurabilirsin.");
+  };
 }
 
 // Günlük ödül ve Çarkıfelek

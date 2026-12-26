@@ -1,7 +1,7 @@
 // Oyun internetsiz de açılsın: dosyalar kurulumda topluca kaydedilir, internet varken hep güncelleri kullanılır.
-const VERSION = "25bdfa90"; // dosyaların özeti; değişince doğrusunu "node test.js" söyler
+const VERSION = "55b1c51d"; // dosyaların özeti; değişince doğrusunu "node test.js" söyler
 const CACHE = "tavsan-yuvasi-" + VERSION;
-const FILES = ["./", "game.js", "garden.js", "outfits.js", "eco.js", "yard.js", "luck.js", "party.js", "moon.js", "club.js", "club.css", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
+const FILES = ["./", "game.js", "garden.js", "outfits.js", "eco.js", "yard.js", "luck.js", "party.js", "club.js", "club.css", "manifest.webmanifest", "icon.svg", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", ev => {
   self.skipWaiting();

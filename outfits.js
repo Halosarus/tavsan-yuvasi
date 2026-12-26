@@ -213,17 +213,10 @@ const halil = {
 // Beş parçası da giyili takım; yoksa undefined.
 const wornSet = me => me && sets.find(s => s.ids.every((id, i) => me.on[SLOTS[i]] === id));
 const AURA = `<g class="aura">${star(1, 6, 2.6, "#ffe27a")}${star(39, 10, 2.2, "#fff")}${star(-1, 28, 2, "#fff")}${star(41, 27, 2.7, "#ffe27a")}</g>`;
-// Yoksa alıp giyer, varsa giyer ya da çıkarır. Para yetmezse false.
-function wear(me, id, pay) {
-  const { price, slot } = outfits[id];
-  if (!me.own.includes(id)) {
-    if (!pay(price)) return false;
-    me.own.push(id);
-  } else if (me.on[slot] === id) {
-    delete me.on[slot];
-    return true;
-  }
-  me.on[slot] = id;
-  return true;
+// Alınmış kıyafeti giyer, üstündeyse çıkarır.
+function wear(me, id) {
+  const { slot } = outfits[id];
+  if (me.on[slot] === id) delete me.on[slot];
+  else me.on[slot] = id;
 }
 if (typeof module !== "undefined") module.exports = { outfits, shelves, sets, halil, wornSet, wear };

@@ -34,7 +34,10 @@ for (const wallet of ["yuva.bank","yuva.delta"]) {
     const {run,data,warnings,el,wear} = session(wallet,fail);
     const before = new Map(data), id = wear.dataset.wear;
     run("wardrobe()");
-    wear.onclick();
+    wear.onclick(); // önce denenir: ne bakiye ne dolap değişir
+    assert.deepEqual(data,before);
+    assert.match(el("panel").html,/Deniyorsun/);
+    el("fitBuy").onclick();
     if (fail) {
       assert.deepEqual(data,before);
       assert.equal(run("mine.own.length"),0);
@@ -47,6 +50,37 @@ for (const wallet of ["yuva.bank","yuva.delta"]) {
     }
   });
 }
+
+test("Deneme: yeniden dokununca ve vazgeçince çıkar, giyili kıyafet korunur",()=>{
+  const {run,data,el,wear}=session(), {outfits}=require("./outfits.js"), id=wear.dataset.wear;
+  const mate=Object.keys(outfits).find(x=>x!==id&&outfits[x].slot===outfits[id].slot);
+  run(`mine.own=["${mate}"]; mine.on={${outfits[id].slot}:"${mate}"}; wardrobe()`);
+  const before=new Map(data), tried=()=>run("Object.keys(fitting).length");
+  wear.onclick(); assert.equal(tried(),1);
+  wear.onclick(); assert.equal(tried(),0);
+  wear.onclick(); el("fitOff").onclick(); assert.equal(tried(),0);
+  wear.onclick(); wear.dataset.wear=mate; wear.onclick(); // eldekine dokununca deneme biter, eldeki üstünde kalır
+  assert.equal(tried(),0);
+  assert.equal(run(`mine.on.${outfits[id].slot}`),mate);
+  assert.deepEqual(data,before);
+});
+
+for (const fail of ["yuva.bank","yuva.dolap",""]) test("Kıyafet iadesi / "+(fail||"başarı"),()=>{
+  const {run,data,warnings,el}=session("yuva.bank",fail), {outfits,halil}=require("./outfits.js");
+  const id=Object.keys(outfits)[0], back=outfits[id].price+halil.h_kasket.price;
+  run(`mine={color:2,own:["${id}","h_kasket"],on:{${outfits[id].slot}:"${id}"}}; var code="yanlış", prompt=()=>code, confirm=()=>true; wardrobe()`);
+  el("code").onclick();
+  assert.equal(+data.get("yuva.bank"),10000);
+  run('code=" beyza "'); el("code").onclick();
+  assert.equal(+data.get("yuva.bank"),fail?10000:10000+back);
+  assert.equal(run("mine.own.length"),fail?2:0);
+  assert.equal(warnings.length,fail?1:0);
+  if(!fail) {
+    assert.deepEqual(JSON.parse(data.get("yuva.dolap")),{color:2,own:[],on:{},iade:true});
+    run(`mine.own.push("${id}"); wardrobe()`);
+    assert.doesNotMatch(el("panel").html,/id="code"/); // ikinci kez kullanılamaz
+  }
+});
 
 test("Üst çubuk değişmeyen simgeleri korur",()=>{
   const {run,writes}=session();
@@ -73,7 +107,7 @@ for (const fail of ["bahce", "yuva.bank", ""]) test("Tarla / "+(fail||"başarı"
 for(const action of ["sell","harvest"]) for(const fail of ["yuva.bank","bahce",""]) {
   test(action+" / "+(fail||"başarı"),()=>{
     const {run,data,warnings,el}=session("yuva.bank",fail);
-    run(`var moonDone=null, gardenLights=()=>"", clearInterval=()=>{}, moonTotal=()=>0;
+    run(`var clearInterval=()=>{};
       roam=()=>{}; profile.yard=[{k:0,p:100,x:20,y:30}]; profile.eco.basket=3;`);
     run(action==="sell"?"edit=0; garden()":"garden()");
     el(action).onclick();

@@ -149,7 +149,7 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     assert.equal(earn({boost:Date.now()+1e5},10),30); assert.equal(earn({boost:Date.now()-1},10),15);
     BOOSTS.reduce((a,b)=>(assert.ok(b[2]>a[2]&&b[2]/b[1]<a[2]/a[1],"uzun süre daha pahalı ama saati daha uygun"),b));
   }
-  const me={own:[],on:{}}; let money=600;
+  const me={own:[],on:{}};
   const byShelf=Object.groupBy(Object.values(outfits),o=>o.slot);
   assert.equal(Object.keys(outfits).length,150);
   assert.ok(sets.every(s=>s.ids.length===5&&s.ids.every(id=>outfits[id].price===s.price)));
@@ -159,11 +159,10 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   assert.equal(wornSet(full),sets[2]); full.on.bas="bere"; assert.equal(wornSet(full),undefined); assert.ok(!wornSet(null));
   for(const o of Object.values(outfits)) assert.ok(!/NaN|undefined/.test(o.svg));
   for(const shelf of Object.values(byShelf)) shelf.slice(0,10).forEach((o,i)=>{assert.equal(o.price,200*2**i);assert.ok(o.svg&&!/NaN|undefined/.test(o.svg));});
-  const pay=n=>money>=n&&(money-=n,true);
-  assert.ok(wear(me,"fular",pay)&&wear(me,"papyon",pay));
-  assert.deepEqual([money,me.on.boyun],[0,"papyon"]);
-  assert.equal(wear(me,"tac",pay),false);
-  assert.ok(wear(me,"fular",pay)&&me.on.boyun==="fular"&&wear(me,"fular",pay)&&!me.on.boyun&&me.own.length===2);
+  me.own=["fular","papyon"]; me.on={};
+  wear(me,"fular"); wear(me,"papyon"); assert.equal(me.on.boyun,"papyon");
+  wear(me,"fular"); assert.equal(me.on.boyun,"fular");
+  wear(me,"fular"); assert.ok(!me.on.boyun&&me.own.length===2);
   const p={xp:0,merges:0,crowns:0};
   const turn={gained:120,lines:1,merges:[{},{}],king:true};
   assert.equal(progress(p,turn),7);
@@ -297,41 +296,4 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     assert.equal(await ask("/baska.png", { clientId: "b" }), ok);
     assert.deepEqual(put, ["https://x/baska.png"]);
   })().catch(e => { console.error(e); process.exitCode = 1; });
-}
-{ // Ay Patikası: her bölüm sabit üç parçayla, önizlemenin gösterdiği hamlelerle çözülebilir.
-  const { MOON, moonGame, lightsLeft, moonTotal } = require("./moon.js");
-  const paths = [
-    [[1,3,3]],
-    [[2,1,2],[1,6,2]],
-    [[0,2,3]],
-    [[2,3,3]],
-    [[2,3,1],[0,3,3]],
-    [[2,1,1],[0,6,5]],
-    [[2,3,0],[0,3,3]],
-    [[1,4,1],[0,3,3],[2,4,4]],
-    [[1,3,3],[0,5,1],[2,5,4]]
-  ];
-  assert.equal(paths.length, MOON.length);
-  paths.forEach((moves, index) => {
-    const s = moonGame(index + 1), initial = structuredClone(s);
-    assert.equal(s.board.length, N * N);
-    assert.equal(fullLines(s.board).length, 0);
-    assert.equal(s.tray.length, 3);
-    assert.ok(s.tray.every(p => p.cells[p.bunny]));
-    assert.equal(lightsLeft(s), moonTotal(index + 1) - moonTotal(index));
-    for (const move of moves) {
-      const before = structuredClone(s), preview = previewMove(s, ...move);
-      assert.deepEqual(s, before);
-      assert.ok(preview && lightsLeft(s), "Bölüm " + s.moon);
-      const e = place(s, ...move);
-      assert.deepEqual(preview.cleared, e.cleared);
-      assert.equal(lightsLeft(before) - lightsLeft(s), e.cleared.filter(x => x.light).length);
-    }
-    assert.equal(s.tray.filter(Boolean).length, 3 - moves.length);
-    assert.equal(lightsLeft(s), 0, "Bölüm " + s.moon);
-    assert.deepEqual(moonGame(index + 1), initial);
-  });
-  const stuck = moonGame(1);
-  for (const move of [[0,0,0],[1,0,2],[2,0,7]]) place(stuck, ...move);
-  assert.ok(isOver(stuck) && lightsLeft(stuck) > 0);
 }
