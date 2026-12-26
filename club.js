@@ -324,13 +324,15 @@ function wardrobe(note="") {
   if(first && !trying) { trying=true; panel.addEventListener("close",()=>trying=false,{once:true}); }
   show(`<section class="hero">${avatar("",me)}<h2>${first?"Tavşanını seç":furs[me.color][0]}</h2>${first?"İlk seçimin ücretsiz.":set?"✨ "+set.name+" takımı tamam: her sıra +1 🥕":trying?"Bu pencere açıkken rengi ücretsiz değiştirebilirsin.":"Rengi değiştirmek "+FUR_PRICE+" 🥕."}</section>
     <section><div class="furs">${furs.map(([name],i)=>`<button data-fur="${i}" aria-pressed="${!first&&i===me.color}">${avatar("",{color:i,on:{}})}${name}</button>`).join("")}</div></section>
-    ${first?"":`<section><h2>Kıyafetler · ${me.own.length}/${Object.keys(outfits).length}</h2>
-    <div class="tabs">${[...shelves,[,"Takımlar"]].map(([,name],i)=>`<button data-shelf="${i}" aria-pressed="${i===shelf}">${name}</button>`).join("")}</div>
-    ${!slot?sets.map(s=>{const n=s.ids.filter(id=>me.own.includes(id)).length; return `<div class="set"><p><b>${s.icon} ${s.name}</b>${n}/5</p><div>${s.ids.map(id=>`<button data-wear="${id}" aria-pressed="${me.on[outfits[id].slot]===id}" aria-label="${outfits[id].name}" class="${me.own.includes(id)?"":"unknown"}"><svg class="bn" viewBox="${shelves.find(x=>x[0]===outfits[id].slot)[2]}" aria-hidden="true">${outfits[id].svg}</svg></button>`).join("")}</div><p>${n<5?"Eksikler "+tl((5-n)*s.price)+" 🥕":set===s?"✨ Üstünde":"Hepsini giyince parlar"}</p></div>`;}).join(""):""}
+    ${first?"":`<section><h2>Kıyafetler · ${me.own.length}/${Object.keys(outfits).length+Object.keys(halil).length}</h2>
+    <div class="tabs">${[...shelves,[,"Takımlar"],[,"Halil"]].map(([,name],i)=>`<button data-shelf="${i}" aria-pressed="${i===shelf}">${name}</button>`).join("")}</div>
+    ${shelf===6?`<div class="shop">${Object.entries(halil).map(([id,{name,price,crop,svg}])=>{const own=me.own.includes(id);
+      return `<button data-halil="${id}" aria-pressed="${own}"><svg class="bn" viewBox="${crop}" aria-hidden="true">${svg}</svg>${name}<b>${own?"✓ Alındı":tl(price)+" 🥕"}</b></button>`;}).join("")}</div>`
+      :!slot?sets.map(s=>{const n=s.ids.filter(id=>me.own.includes(id)).length; return `<div class="set"><p><b>${s.icon} ${s.name}</b>${n}/5</p><div>${s.ids.map(id=>`<button data-wear="${id}" aria-pressed="${me.on[outfits[id].slot]===id}" aria-label="${outfits[id].name}" class="${me.own.includes(id)?"":"unknown"}"><svg class="bn" viewBox="${shelves.find(x=>x[0]===outfits[id].slot)[2]}" aria-hidden="true">${outfits[id].svg}</svg></button>`).join("")}</div><p>${n<5?"Eksikler "+tl((5-n)*s.price)+" 🥕":set===s?"✨ Üstünde":"Hepsini giyince parlar"}</p></div>`;}).join(""):""}
     <div class="shop">${Object.keys(outfits).filter(id=>outfits[id].slot===slot).sort((a,b)=>outfits[a].price-outfits[b].price).map(id=>{
       const {name,price,svg}=outfits[id], own=me.own.includes(id), on=me.on[slot]===id;
       return `<button data-wear="${id}" aria-pressed="${on}"><svg class="bn" viewBox="${crop}" aria-hidden="true">${svg}</svg>${name}<b>${on?"Çıkar":own?"Giy":tl(price)+" 🥕"}</b></button>`;
-    }).join("")}</div><p aria-live="polite">${note||(slot?"Aldıkların Tavşan Kaçışı’nda da tavşanının üstünde.":"Bir takımın beş parçasını da giy: tavşanın parlar, temizlediğin her sıra +1 🥕 getirir.")}</p></section>`}`, first?"Hoş geldin":"Dolabım");
+    }).join("")}</div><p aria-live="polite">${note||(slot?"Aldıkların Tavşan Kaçışı’nda da tavşanının üstünde.":shelf===6?"Çiftçi Halil’i Tavşan Kaçışı’ndaki dolapta giydirirsin.":"Bir takımın beş parçasını da giy: tavşanın parlar, temizlediğin her sıra +1 🥕 getirir.")}</p></section>`}`, first?"Hoş geldin":"Dolabım");
   const again=(pick,text)=>{
     const top=panel.scrollTop;
     updateClub(); wardrobe(text);
@@ -347,6 +349,12 @@ function wardrobe(note="") {
     me.color=color; mine=me; saveMine(); sound([440,660]); again(`[data-fur="${me.color}"]`);
   });
   panel.querySelectorAll("[data-shelf]").forEach(b=>b.onclick=()=>{ shelf=+b.dataset.shelf; again(`[data-shelf="${shelf}"]`); });
+  panel.querySelectorAll("[data-halil]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.halil, {name,price}=halil[id], pick=`[data-halil="${id}"]`;
+    if(me.own.includes(id)) return again(pick,name+" Kaçış’taki dolapta seni bekliyor.");
+    if(!bank(-price)) { sound([220]); return again(pick,name+" için "+tl(price-balance())+" 🥕 daha gerekiyor."); }
+    me.own.push(id); saveMine(); sound([523,784]); again(pick,name+" alındı! Kaçış’ta Halil’e giydir.");
+  });
   panel.querySelectorAll("[data-wear]").forEach(b=>b.onclick=()=>{
     const id=b.dataset.wear, {name,price}=outfits[id], owned=me.own.includes(id), ok=wear(me,id,n=>bank(-n));
     saveMine(); sound(ok?[523,784]:[220]);

@@ -202,6 +202,14 @@ const SLOTS = shelves.map(([slot]) => slot);
 const outfits = Object.fromEntries([
   ...shelves.flatMap(([slot, , , items]) => Object.entries(items).map(([id, [name, svg]], i) => [id, { name, slot, svg, price: FIRST_PRICE * 2 ** i }])),
   ...sets.flatMap(({ price, items }) => items.map(([id, name, svg], i) => [id, { name, slot: SLOTS[i], svg, price }]))]);
+// Çiftçi Halil'in kıyafetleri: burada alınır, Kaçış'ta giydirilir. Kimlikler Kaçış'taki HALIL_OUTFITS ile aynı.
+const halil = {
+  h_esarp: { name: "Kareli eşarp", price: 200, crop: "4 29 32 20", svg: outfits.ekosefular.svg },
+  h_kasket: { name: "Mavi kasket", price: 400, crop: "6 0 34 22", svg: outfits.kasket.svg },
+  h_kovboy: { name: "Kovboy şapkası", price: 800, crop: "0 0 40 22", svg: outfits.kovboy.svg },
+  h_yelek: { name: "Deri yelek", price: 1600, crop: "4 2 32 36", svg: '<path d="M11 4Q9 14 6 16V36H18V14L14 4zM29 4Q31 14 34 16V36H22V14L26 4z" fill="#7a5030"/><path d="M14 4L18 14V20L10 9zM26 4L22 14V20L30 9z" fill="#a9713f"/><path d="M8 27h7M25 27h7" stroke="#54331c" stroke-width="1.6"/>' + dot(16, 24, 1.1, "#ffd23e") + dot(16, 30, 1.1, "#ffd23e") },
+  h_asci: { name: "Aşçı şapkası", price: 3200, crop: "4 -6 32 26", svg: outfits.asci.svg }
+};
 // Beş parçası da giyili takım; yoksa undefined.
 const wornSet = me => me && sets.find(s => s.ids.every((id, i) => me.on[SLOTS[i]] === id));
 const AURA = `<g class="aura">${star(1, 6, 2.6, "#ffe27a")}${star(39, 10, 2.2, "#fff")}${star(-1, 28, 2, "#fff")}${star(41, 27, 2.7, "#ffe27a")}</g>`;
@@ -218,4 +226,4 @@ function wear(me, id, pay) {
   me.on[slot] = id;
   return true;
 }
-if (typeof module !== "undefined") module.exports = { outfits, shelves, sets, wornSet, wear };
+if (typeof module !== "undefined") module.exports = { outfits, shelves, sets, halil, wornSet, wear };

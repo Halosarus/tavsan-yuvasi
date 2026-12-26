@@ -126,13 +126,15 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
     for (const [, code] of fs.readFileSync(__dirname + "/" + f, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)) new Function(code);
 }
 {
-  const {progress,daily,rotatePiece,earn} = require("./garden.js"), {outfits,sets,wornSet,wear} = require("./outfits.js");
+  const {progress,daily,rotatePiece,earn} = require("./garden.js"), {outfits,sets,halil,wornSet,wear} = require("./outfits.js");
   const purse={}; let got=0; for(let i=0;i<100;i++) got+=earn(purse,1);
   assert.equal(got,120); assert.equal(earn(purse,0),0); assert.equal(earn({},5),6);
   const me={own:[],on:{}}; let money=600;
   const byShelf=Object.groupBy(Object.values(outfits),o=>o.slot);
   assert.equal(Object.keys(outfits).length,150);
   assert.ok(sets.every(s=>s.ids.length===5&&s.ids.every(id=>outfits[id].price===s.price)));
+  assert.equal(Object.keys(halil).length,5);
+  for(const [id,o] of Object.entries(halil)) assert.ok(id.startsWith("h_")&&!outfits[id]&&o.price>0&&o.crop&&!/NaN|undefined/.test(o.svg));
   const full={on:Object.fromEntries(sets[2].ids.map(id=>[outfits[id].slot,id]))};
   assert.equal(wornSet(full),sets[2]); full.on.bas="bere"; assert.equal(wornSet(full),undefined); assert.ok(!wornSet(null));
   for(const o of Object.values(outfits)) assert.ok(!/NaN|undefined/.test(o.svg));

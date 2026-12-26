@@ -95,7 +95,7 @@ body[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(ci
 .guests svg { width:44px; height:44px } .guests .unknown svg { filter:brightness(0); opacity:.35 }
 #panel .tabs.five { grid-template-columns:repeat(5,minmax(0,1fr)) }
 #panel .shop button:disabled { opacity:.6 } #panel .shop button[aria-pressed=true]:disabled { opacity:1; background:#e4f3cf }
-#panel .tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:4px; margin-bottom:8px }
+#panel .tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; margin-bottom:8px }
 #panel .tabs button { margin:0; padding:9px 0; font-size:12px; background:#e5d3ac; color:#4a2c20 }
 #panel .tabs button[aria-pressed=true] { background:var(--grass-dark); color:#fff }
 #panel .hero .bn.me { width:92px; height:92px; margin-block:8px 14px }
