@@ -30,9 +30,12 @@ function bank(amount) {
   if (amount === 0) return saveProfile();
   const total = balance()+amount;
   if (total < 0) return false;
-  if (!store.set(walletKey(),total)) return false;
-  saveProfile();
-  return true;
+  const result = savePair("bahce", profile, walletKey(), total);
+  if (result === "ok") return true;
+  // Bir sonraki hamle veya bahçe adımı bekleyen kazancı tekrar dener.
+  if (amount > 0) profile.eco.gift = (profile.eco.gift || 0) + amount;
+  if (result === "conflict") alert("Kayıt geri alınamadı. Bakiyeni kontrol et.");
+  return false;
 }
 function walletKey() {
   return store.get("yuva.bank") === null ? "yuva.delta" : "yuva.bank";
@@ -41,23 +44,17 @@ function walletKey() {
 function trade(price, key, next) {
   const total = balance() - price;
   if (total < 0) return false;
-  const wallet = walletKey();
-  let written = false;
-  try {
-    const old = localStorage.getItem(key);
-    localStorage.setItem(key, JSON.stringify(next));
-    written = true;
-    if (!price || store.set(wallet, total)) return true;
-    if (old === null) localStorage.removeItem(key);
-    else localStorage.setItem(key, old);
-    written = false;
-  } catch {}
-  alert(written ? "Kayıt geri alınamadı. Oyunu yeniden açıp bakiyeni kontrol et."
+  return persist(key, next, price ? walletKey() : null, total);
+}
+function persist(key, next, secondKey, second) {
+  const result = savePair(key, next, secondKey, second);
+  if (result === "ok") return true;
+  alert(result === "conflict" ? "Kayıt geri alınamadı. Oyunu yeniden açıp bakiyeni kontrol et."
     : "Kaydedilemedi. Tarayıcının depolama iznini ve boş alanını kontrol et.");
   return false;
 }
 // Sırası game.js içindeki hava numaralarıyla aynı.
-if (profile.sorry === true) { profile.sorry = "göster"; bank(SORRY_GIFT); }
+if (profile.sorry === true && trade(-SORRY_GIFT,"bahce",{...profile,sorry:"göster"})) profile.sorry = "göster";
 function apology() {
   show(`<section class="hero">${avatar()}<h2>Özür dileriz!</h2>Bahçeyi baştan kurduk: artık yaşayan bir ekosistem ve her şeyi sürükleyip kendin yerleştiriyorsun. Bu yüzden eski bahçendekiler silindi.</section>
     <section><h2>Telafi hediyen: ${tl(SORRY_GIFT)} 🥕</h2><p>Cüzdanına eklendi. Kıyafetlerin, puanların ve havuçların olduğu gibi duruyor.</p><button id="toNew">🌿 Yeni bahçemi kur</button></section>`,"Bahçe yenilendi");
@@ -118,15 +115,26 @@ function offerRevive() {
   btn.disabled = balance()<10;
   btn.textContent = "Devam et · 10 🥕 ("+balance()+" var)";
 }
+// Satın alınan hamleyi kopyada hazırla. Ödeme ve oyun kaydı birlikte başarılı olunca ekrana yansıt.
+function paidMove(cost, apply) {
+  if (state.daily || balance() < cost) return false;
+  const next = JSON.parse(JSON.stringify(state));
+  apply(next);
+  if (!trade(cost, "oyun", next)) return false;
+  state = next;
+  return true;
+}
 $("revive").onclick = () => {
-  if (state.revived || state.daily || !isOver(state) || !bank(-10)) return;
-  state.revived = true;
-  state.board.fill(null,16,48);
-  state.tray = deal(state.board);
-  snow(state);
+  if (state.revived || state.daily || !isOver(state)) return;
+  if (!paidMove(10, next => {
+    next.revived = true;
+    next.board.fill(null,16,48);
+    next.tray = deal(next.board);
+    snow(next);
+  })) return;
   document.body.classList.remove("over");
   $("end").close();
-  saveBoard();
+  draw();
 };
 function music() {
   clearInterval(music.timer);
@@ -167,9 +175,8 @@ function bankPanel(note="") {
   show(homeTabs(1)+`<section class="hero">${avatar("",PATRON)}<h2>Patron Tavşan</h2><span role="status">${note||(total?"Borcunu bekletme, her gün faiz biner.":"Borcun yok, aferin! Havuç lazım olursa buradayım.")}</span></section>
     ${total?`<section><h2>Borcun · ${tl(total)} 🥕</h2><p>Ana borç<b>${tl(d.ana)} 🥕</b></p><p>Biriken faiz<b>${tl(d.faiz)} 🥕</b></p><p>${grows}</p>
     <div class="actions">${[100,500].filter(n=>n<all).map(n=>`<button data-pay="${n}">${tl(n)} öde</button>`).join("")}<button data-pay="${all}" ${all?"":"disabled"}>${all?(all<total?"Elindekini öde":"Hepsini öde")+" · "+tl(all):"Ödeyecek havucun yok"}</button></div></section>`:""}
-    <section><h2>Borç çek</h2><div class="actions">${BANK.loans.map(n=>`<button data-loan="${n}" ${total+n>BANK.limit?"disabled":""}>${tl(n)} 🥕</button>`).join("")}</div>
-    <p>Borcun en çok ${tl(BANK.limit)} 🥕 olana kadar çekebilirsin. Ödenmeyen borca her gün ana borcun %${BANK.rate*100}’u kadar faiz biner. Faiz ana borcu geçmez.</p></section>
-    <section><h2>Köy vergisi</h2><p>Köye her giriş<b>${BANK.toll} 🥕</b></p><p>Köyde her dakika<b>${BANK.minute} 🥕</b></p><p>Havucun yetmezse eksik kalan buraya borç yazılır.</p></section>`,"Banka");
+    <section><h2>Borç çek</h2><div class="actions" style="display:grid;grid-template-columns:repeat(3,1fr)">${BANK.loans.map(n=>`<button data-loan="${n}" ${total+n>BANK.limit?"disabled":""}>${tl(n)} 🥕</button>`).join("")}</div>
+    <p>Borcun en çok ${tl(BANK.limit)} 🥕 olana kadar çekebilirsin. Ödenmeyen borca her gün ana borcun %${BANK.rate*100}’u kadar faiz biner. Faiz ana borcu geçmez.</p></section>`,"Banka");
   bindTabs();
   // Pencere açıkken Kaçış borcu değiştirmiş olabilir; işlem anındaki kayıttan hesapla.
   panel.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
@@ -199,9 +206,9 @@ function menu() {
     <p>Harcanabilir seviye puanın<b>${tl(spendable(p))}</b></p><p>Harcayınca seviyen düşmez. Günlük ödül ve çark katlanmaz.</p></section>
     <section><h2>Güçler</h2><div class="actions">
     <button id="turn">↻ Döndür<br>1 🥕</button><button id="mix">🔀 Dağıt<br>4 🥕</button><button id="bomb">💥 Patlat<br>6 🥕</button></div>${state.daily?"<p>Günün Yuvası’nda güçler kapalı; herkes eşit oynar.</p>":""}</section>
-    <section><h2>Günlük görevler</h2>${missions.map(([name,n],i)=>`<p>${name} · ${Math.min(n,p.counts[i])}/${n}<b>${p.paid[i]?"✓ Alındı":"+6 🥕"}</b></p>`).join("")}
+    <section><h2>Günlük görevler</h2>${missions.map(([name,n],i)=>`<p>${name} · ${Math.min(n,p.counts[i])}/${n}<b>${p.paid[i]?"✓ Alındı":"+"+tl(MISSION_REWARD*RATE*boostRate(p))+" 🥕"}</b></p>`).join("")}
     <p>Ödüller otomatik eklenir. Gece yarısı yenilenir.</p></section>
-    <section><h2>Bahçem</h2><p>Birleşme +1, temizlenen sıra +2 🥕; hepsi ${tl(RATE)} katıyla eklenir. Havuçlar Kaçış ile ortak.</p>
+    <section><h2>Bahçem</h2><p>Birleşme +1, temizlenen sıra +2 🥕. Havuçlar Kaçış ile ortak.</p>
     <button id="toGarden">🌿 Bahçeme git${p.eco.basket?" · 🧺 "+p.eco.basket+" 🥕":""}</button>${farmButton()}</section>
     <section><h2>Gizli geçitler</h2>${gates.map(([n,name],i)=>`<button id="gate${i}" ${available(i)?"":"disabled"}>${state["gate"+i]?"✓":available(i)?"🌀":"🔒"} ${name} · ${n} puan</button>`).join("")}
     <p>2500 puanda Tavşan Kaçışı’na geçersin.</p></section>
@@ -229,7 +236,7 @@ function menu() {
     const top=panel.scrollTop; menu(); panel.scrollTop=top;
   });
   $("mix").disabled=state.daily || balance()<4;
-  $("mix").onclick=()=>power(4,()=>state.tray=deal(state.board));
+  $("mix").onclick=()=>power(4,next=>next.tray=deal(next.board));
   $("turn").disabled=state.daily || balance()<1;
   $("turn").onclick=()=>choose(false);
   $("bomb").disabled=state.daily || balance()<6 || !state.board.some(Boolean);
@@ -238,11 +245,11 @@ function menu() {
 const tl=n=>n.toLocaleString("tr-TR");
 // Kaçış'taki 3B köye doğrudan yol: bir kez açılır, sonra hep ücretsiz.
 const FARM_PRICE=5000;
-const farmButton=()=>`<button id="farm" ${profile.farm||balance()>=FARM_PRICE?"":"disabled"}>🚜 Tarlaya git${profile.farm?"":" · "+tl(FARM_PRICE)+" 🥕"}<br><small>Giriş ${BANK.toll}, dakikası ${BANK.minute} 🥕</small></button>`;
+const farmButton=()=>`<button id="farm" ${profile.farm||balance()>=FARM_PRICE?"":"disabled"}>🚜 Tarlaya git${profile.farm?"":" · "+tl(FARM_PRICE)+" 🥕"}</button>`;
 function goFarm() {
   if(!navigator.onLine) return alert("Tarlaya gitmek için internet gerekiyor.");
   if(!profile.farm) {
-    if(!confirm("Tarla yolu "+tl(FARM_PRICE)+" havuca açılsın mı? Yolu bir kez açarsın. Ayrıca her girişte "+BANK.toll+", köyde her dakika "+BANK.minute+" havuç alınır.") || !trade(FARM_PRICE,"bahce",{...profile,farm:true})) return;
+    if(!confirm("Tarla yolu "+tl(FARM_PRICE)+" havuca açılsın mı? Bir kez açarsın, sonra hep ücretsiz.") || !trade(FARM_PRICE,"bahce",{...profile,farm:true})) return;
     profile.farm=true;
   } else saveProfile();
   saveGame();
@@ -352,6 +359,7 @@ function garden(say="") {
     $("done").onclick=()=>{edit=null; saveProfile(); garden();};
     $("flip").onclick=()=>{chosen.f=!chosen.f; saveProfile(); again();};
     $("sell").onclick=()=>{
+      if(chosen.room?.length && !confirm("Ev ve içindeki "+chosen.room.length+" eşya silinecek. Yalnızca yapının satış bedelini alacaksın. Satılsın mı?")) return;
       const next=yard.filter((_,i)=>i!==edit);
       if(!trade(-refund(chosen),"bahce",{...p,yard:next})) return;
       p.yard=next; edit=-1; again(kinds[chosen.k].name+" satıldı.");
@@ -523,7 +531,14 @@ function wardrobe(note="") {
 const giftDue=()=>profile.luck?.day!==dayNumber();
 function giftPanel() {
   const now=new Date(), won=dailyLuck(profile.luck,dayNumber(now),dayNumber(new Date(now.getFullYear(),now.getMonth(),now.getDate()-1)));
-  if(won) { profile.luck=won.luck; bank(won.gift); updateClub(); sound([523,659,784]); }
+  if(won) {
+    if(!trade(-won.gift,"bahce",{...profile,luck:won.luck})) {
+      show('<section><h2>Hediyen hâlâ burada</h2>Kaydı tamamlayamadık. Yuvam’dan tekrar deneyebilirsin.</section>',"Günlük ödül");
+      return;
+    }
+    profile.luck=won.luck;
+    updateClub(); sound([523,659,784]);
+  }
   const {streak,spins}=profile.luck, step=(streak-1)%DAILY_GIFTS.length;
   show(`<section class="hero">${avatar()}<h2>${won?"Hoş geldin! +"+won.gift+" 🥕":"Bugünkü ödülünü aldın"}</h2>${streak>1?streak+" gündür üst üste geliyorsun.":"Yarın da gel, ödül büyüsün."}</section>
     <section><ol class="days">${DAILY_GIFTS.map((n,i)=>`<li class="${i<step?"past":i===step?"now":""}"${i===step?' aria-current="date"':""}><small>${i+1}. gün</small>${i<=step?"✓":i===DAILY_GIFTS.length-1?"🎡":"🥕"}<b>${n}</b></li>`).join("")}</ol>
@@ -543,8 +558,13 @@ function wheelPanel() {
     if(!profile.luck.spins) return panel.close();
     const btn=$("spin"), text=$("prize"), at=spinWheel(), id=WHEEL[at][0]?null:mine&&surpriseOutfit(outfits,mine.own), carrots=WHEEL[at][0]||(id?0:SURPRISE_ELSE);
     // Ödül dönüş başlamadan yazılır: sayfa kapansa da kaybolmaz, yenileyince yeniden çevrilemez.
-    profile.luck.spins--; bank(carrots);
-    if(id) { mine.own.push(id); saveMine(); }
+    const next={...profile,luck:{...profile.luck,spins:profile.luck.spins-1}};
+    if(id) {
+      const outfit={...mine,own:[...mine.own,id]};
+      if(!persist("bahce",next,"yuva.dolap",outfit)) return;
+      mine=outfit;
+    } else if(!trade(-carrots,"bahce",next)) return;
+    profile.luck=next.luck;
     btn.disabled=true; text.textContent="Dönüyor…"; sound([330,392,440,494,523],.18);
     const wheel=panel.querySelector(".wheel svg"), quick=matchMedia("(prefers-reduced-motion: reduce)").matches;
     wheel.style.transition=quick?"none":"";
@@ -564,8 +584,7 @@ document.addEventListener("visibilitychange",()=>{ // sekme geceden açık kald�
 });
 
 // Günün Yuvası: herkese aynı tahta, aynı parçalar, tek deneme
-const dayNumber=(d=new Date())=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
-function todaysGame() { const s=store.get("gunluk"); return s?.daily===dayNumber() ? s : null; }
+function todaysGame() { const s=store.get("gunluk"); return s?.daily===dayNumber() && valid(s) ? s : null; }
 const left=s=>s.tray.filter(Boolean).length+s.queue.length;
 const dayName=n=>new Date(Math.floor(n/10000),Math.floor(n/100)%100-1,n%100).toLocaleDateString("tr-TR",{day:"numeric",month:"long"});
 const dailyStats=s=>`👑 ${s.kings||0} · 🐇 ${s.merges||0} birleşme · ${DAILY_PIECES-left(s)}/${DAILY_PIECES} parça`;
@@ -598,10 +617,9 @@ async function share(s,btn) {
 }
 $("share").onclick=()=>share(state,$("share"));
 function power(cost,apply) {
-  if (!bank(-cost)) return menu();
-  apply();
+  if (!paidMove(cost, apply)) return;
   panel.close();
-  saveBoard();
+  draw();
   sound([330,494,660]);
   checkEnd();
 }
@@ -615,9 +633,9 @@ function choose(bomb) {
     b.setAttribute("aria-label",(bomb?"Kare ":"Parça ")+(i+1));
     if(item) {
       b.innerHTML=bomb?block(item):pieceHTML(item);
-      b.onclick=()=>power(bomb?6:1,()=>{
-        if(bomb) [i,...near(i,true)].forEach(k=>state.board[k]=null);
-        else rotatePiece(item);
+      b.onclick=()=>power(bomb?6:1,next=>{
+        if(bomb) [i,...near(i,true)].forEach(k=>next.board[k]=null);
+        else rotatePiece(next.tray[i]);
       });
     }
     panel.lastElementChild.append(b);

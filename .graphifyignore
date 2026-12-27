@@ -1,0 +1,9 @@
+.claude/
+.agents/
+.codex/
+kacis/index.js
+kacis/*.worklet.js
+kacis/*.wasm
+kacis/*.pck
+graphify-out/
+godot-local/

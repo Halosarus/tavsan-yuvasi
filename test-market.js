@@ -26,7 +26,7 @@ function shop(bahce, fail) {
   const window = {localStorage};
   vm.runInNewContext(fs.readFileSync(file, "utf8"), {window, localStorage});
   assert.equal(typeof window.yuvaTrade, "function", "Godot dükkânı için yuvaTrade gerekli");
-  return {trade:window.yuvaTrade, data, saved:()=>JSON.parse(data.get("bahce"))};
+  return {room:window.yuvaRoom, trade:window.yuvaTrade, data, saved:()=>JSON.parse(data.get("bahce"))};
 }
 
 test("İlk tarla ana oyunda sıfırlanmaz, aynı çağrı iki kez ödeme almaz", () => {
@@ -120,4 +120,47 @@ test("Köyüm sayfası kayıt köprüsünü motordan önce yükler ve paket boyu
   assert.ok(bridge >= 0 && bridge < html.indexOf("engine.startGame("));
   const sizes = JSON.parse(html.match(/const GODOT_CONFIG = (.+);/)[1]).fileSizes;
   for (const f of ["index.pck","index.wasm"]) assert.equal(sizes[f], fs.statSync(__dirname+"/kacis/"+f).size);
+});
+
+const home = {k:14,x:30,y:14};
+const chair = {k:0,c:3,r:0};
+test("Aynı tür iki evin eşyaları ayrıdır, taşıma ve depodan çıkarma ücretsizdir",()=>{
+  const {room,data,saved}=shop({...profile,yard:[home,home]});
+  const before=json(saved().yard);
+  assert.equal(room(500,before,1,json([chair])),"ok");
+  assert.deepEqual(saved(),{...profile,yard:[home,{...home,room:[chair]}]});
+  assert.equal(data.get("yuva.bank"),"460");
+  rejectUnchanged(data,room,460,before,1,json([chair]));
+  for (const c of [11,-1,4]) {
+    assert.equal(room(460,json(saved().yard),1,json([{...chair,c,r:1}])),"ok");
+    assert.equal(data.get("yuva.bank"),"460");
+    assert.equal(saved().yard[1].room[0].c,c);
+  }
+});
+test("Eşya alımında geçersiz konum, çakışma, tür değiştirme ve yetersiz bakiye reddedilir",()=>{
+  const {room,data,saved}=shop({...profile,yard:[{...home,room:[chair]},tulip,{...home,d:true}]});
+  const before=json(saved().yard);
+  for(const row of [[chair,chair],[chair,{...chair,c:31}],[chair,{...chair,c:35}],[{...chair,k:1}],[],[chair,{k:110,c:1,r:0}]])
+    rejectUnchanged(data,room,500,before,0,json(row));
+  for(const i of [1,2,-1]) rejectUnchanged(data,room,500,before,i,json([chair]));
+  data.set("yuva.bank","3");
+  rejectUnchanged(data,room,3,before,0,json([chair,{...chair,c:5}]));
+});
+for(const fail of ["bahce","yuva.bank"]) test("Ev eşyası kayıt hatasında bakiye ve oda korunur / "+fail,()=>{
+  const {room,data,saved}=shop({...profile,yard:[home]},fail);
+  rejectUnchanged(data,room,500,json(saved().yard),0,json([chair]));
+});
+
+test("110 dekorasyonun tamamı satın alınır, yeniden konumlandırılır ve aynı fiyatla doğrulanır",()=>{
+  const prices = JSON.parse(fs.readFileSync(file,"utf8").match(/const costs = (\[[^;]+\]);/)[1]);
+  assert.equal(prices.length,110);
+  assert.deepEqual(prices.slice(0,10),[40,70,110,140,30,45,60,120,90,35]);
+  for(const [k,price] of prices.entries()) {
+    assert.ok(Number.isInteger(price) && price>0 && price<=500);
+    const {room,data,saved}=shop({...profile,yard:[home]});
+    assert.equal(room(500,json([home]),0,json([{k,c:1,r:0}])),"ok");
+    assert.equal(room(500-price,json(saved().yard),0,json([{k,c:9,r:3}])),"ok");
+    assert.equal(+data.get("yuva.bank"),500-price);
+    assert.equal(saved().yard[0].room[0].k,k);
+  }
 });

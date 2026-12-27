@@ -1,5 +1,6 @@
 // Kalıcı ilerleme, bir oyun bittiğinde sıfırlanmaz.
 const ranks = ["Kral", "Kraliçe", "Efsanevi"];
+const MISSION_REWARD = 5;
 const missions = [["Hamle yap", 12], ["Tavşan birleştir", 3], ["Sıra temizle", 2]];
 const gates = [[350, "Havuç avı"], [1000, "İkiz tavşanlar"]];
 function daily(p, date = new Date()) {
@@ -19,14 +20,14 @@ function progress(p, move) {
   [1, move.merges.length, move.lines].forEach((n, i) => {
     p.counts[i] += n;
     if (!p.paid[i] && p.counts[i] >= missions[i][1]) {
-      reward += 5;
+      reward += MISSION_REWARD;
       p.paid[i] = true;
     }
   });
   return reward;
 }
-// Kazanılan her havuç 1,5 kat; küsurat sonraki kazanca devreder.
-const RATE = 1.5;
+// Genel kazanç katı (Kaçış'ta dolap.gd HAVUC_KAT ile aynı); küsurat sonraki kazanca devreder.
+const RATE = 1;
 // Katlayıcı: seviye puanıyla alınır, süresince kazanılan havuç 2 kat olur. p.boost: bittiği an (ms); Kaçış oyunu da okur.
 // Harcanan puan ayrı tutulur (p.spent), seviye düşmez. [süre adı, saat, puan]
 const BOOSTS = [["1 saat", 1, 6000], ["2 saat", 2, 11000], ["1 gün", 24, 60000]];

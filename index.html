@@ -213,7 +213,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
   <symbol id="carrot" viewBox="0 0 20 34" preserveAspectRatio="xMidYMin"><path d="M3 4Q10-2 17 4Q17 18 10 34Q3 18 3 4Z" fill="#ff8b3d"/><path d="M5 10h5M11 16h4M7 21h4" stroke="#d9661a" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </svg>
 
-<header><button id="grove" aria-label="Bahçem"></button>
+<header><div class="rainfall" aria-hidden="true"></div><button id="grove" aria-label="Bahçem"></button>
   <div class="bar">
     <div class="best"><svg aria-hidden="true"><use href="#crown"/></svg><span class="sr">En iyi skor</span><span id="best"></span></div>
     <div id="score" aria-label="Skor"></div>
@@ -271,12 +271,21 @@ const store = {
   get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } }
 };
-const valid = s => s?.board?.length === N * N && s.tray?.length === 3;
-const savedGame = () => { const s = store.get("oyun"); return valid(s) ? s : newGame(); };
+const dayNumber=(d=new Date())=>d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();
+const valid = s => {
+  if (!Array.isArray(s?.board) || s.board.length !== N*N || !Array.isArray(s.tray) ||
+      !Number.isFinite(s.score) || (s.flakes != null && !Array.isArray(s.flakes))) return false;
+  const piece = p => Array.isArray(p?.cells) && Number.isInteger(p.bunny) && !!p.cells[p.bunny] &&
+    p.cells.every(cell => Array.isArray(cell) && cell.length === 2 && cell.every(Number.isInteger));
+  if (s.daily && (!Array.isArray(s.queue) || !s.queue.every(piece) ||
+      !Number.isInteger(s.sky) || s.sky < 0 || s.sky > 4)) return false;
+  return (s.tray.length === 3 || (s.daily && s.done && !s.tray.length)) && s.tray.every(p => !p || piece(p));
+};
+const savedGame = () => { const s = store.get("oyun"); return valid(s) && !s.daily ? s : newGame(); };
 // Günün Yuvası ayrı kaydedilir; yarıdayken sayfa yenilenirse ondan sürer.
 const saveGame = () => store.set(state.daily ? "gunluk" : "oyun", state);
 let state = store.get("gunluk"), best = store.get("rekor") || 0, muted = store.get("sessiz") || false, held = null;
-if (!valid(state) || !state.open || state.done) state = savedGame();
+if (!valid(state) || state.daily !== dayNumber() || !state.open || state.done) state = savedGame();
 
 let audio;
 // iPhone: sessiz düğmesi açıkken de ses çalsın
@@ -477,15 +486,29 @@ trayEl.addEventListener("pointerdown", ev => {
   el.id = "drag"; el.innerHTML = pieceHTML(piece);
   document.body.append(el);
   btn.classList.add("held");
-  held = { i, piece, el, btn, id: ev.pointerId, lift: ev.pointerType === "mouse" ? 0 : 70, side: ev.pointerType !== "mouse" && sideways.matches, x: ev.clientX, y: ev.clientY, r: -1, c: -1 };
+  held = { i, el, btn, id: ev.pointerId, touch: ev.pointerType !== "mouse", x: ev.clientX, y: ev.clientY, r: -1, c: -1 };
   key = null;
   move(ev);
 });
+// Tahta ve parçanın ölçüsü, sürükleme sırasında ekran veya sayfa konumu değişene kadar sabit.
+function refreshDrag() {
+  if (!held) return;
+  held.bounds = null;
+  move(held.last);
+}
+addEventListener("resize", refreshDrag);
+addEventListener("scroll", refreshDrag, { passive: true });
 function move(ev) {
-  if (held?.id !== ev.pointerId) return;
-  const { el } = held, b = cellEls[0].getBoundingClientRect(), s = b.width + 2;
-  const x = ev.clientX - (held.side ? el.offsetWidth + 40 : el.offsetWidth / 2);
-  const y = ev.clientY - (held.lift && !held.side ? held.lift + el.offsetHeight : el.offsetHeight / 2);
+  if (!held || held.id !== ev.pointerId) return;
+  held.last = ev;
+  const { el, touch } = held;
+  if (!held.bounds) {
+    const side = touch && sideways.matches, w = el.offsetWidth, h = el.offsetHeight;
+    held.bounds = { cell: cellEls[0].getBoundingClientRect(),
+      dx: side ? w + 40 : w / 2, dy: touch && !side ? 70 + h : h / 2 };
+  }
+  const { cell: b, dx, dy } = held.bounds, s = b.width + 2;
+  const x = ev.clientX - dx, y = ev.clientY - dy;
   el.style.transform = `translate(${x}px, ${y}px)`;
   // Yalnızca dokunmak parçayı alttaki sıraya bırakmasın.
   held.moved ||= Math.hypot(ev.clientX - held.x, ev.clientY - held.y) > 10;
@@ -495,9 +518,10 @@ function move(ev) {
 }
 function drop(ev) {
   if (held?.id !== ev.pointerId) return;
-  const { i, r, c, el, btn } = held;
+  if (ev.type === "pointerup") move(ev);
+  const { i, r, c, el, btn, moved } = held;
   held = null; el.remove(); btn.classList.remove("held");
-  if (ev.type === "pointercancel" || !play(i, r, c)) drawBoard();
+  if (!moved || ev.type === "pointercancel" || !play(i, r, c)) drawBoard();
 }
 addEventListener("pointermove", move);
 addEventListener("pointerup", drop);
@@ -593,7 +617,7 @@ function begin() {
   if (!document.body.classList.contains("over")) checkEnd();
   if (document.body.classList.contains("over")) return;
   // Pencereler sırayla: biri kapanınca öteki açılır.
-  const queue = [!mine && wardrobe, profile.sorry && apology, giftDue() && giftPanel, invited && dailyPanel].filter(Boolean), next = () => {
+  const queue = [!mine && wardrobe, profile.sorry === "göster" && apology, giftDue() && giftPanel, invited && dailyPanel].filter(Boolean), next = () => {
     if (!queue.length) return;
     queue.shift()();
     panel.addEventListener("close", next, { once: true });
