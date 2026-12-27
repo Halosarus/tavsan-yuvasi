@@ -187,4 +187,3 @@ body[data-sky="2"]::after { inset:-74px 0 0 -89px; background:radial-gradient(ci
 #panel .tryon button { flex:1; margin:0; padding:10px 12px; font-size:13px; white-space:nowrap }
 #panel .tryon #fitOff { background:#ead9b8; color:#4a2c20 }
 #panel #code { background:#ead9b8; color:#4a2c20; font-size:13px }
-#panel .tabs.two { grid-template-columns:1fr 1fr } #panel .tabs.two button { font-size:14px }

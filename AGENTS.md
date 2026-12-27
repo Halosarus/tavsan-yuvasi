@@ -10,4 +10,4 @@
 
 - `git status --short` ile eşzamanlı çalışmaları ayır. Görevleri PLAN.md, ortak veri kurallarını CLAUDE.md içinde tut.
 - Superpowers yaklaşımını uygula. Önce hatayı testle göster, en küçük düzeltmeyi yap, sonucu yeniden ölç ve değişiklikleri gözden geçir.
-- `node test.js && node test-club.js && node test-offline.js && node test-market.js && node test-bank.js` çalıştır. Testin bildirdiği önbellek sürümünü gerekirse sw.js içinde güncelle ve testleri tekrarla.
+- `node test.js && node test-club.js && node test-offline.js && node test-market.js` çalıştır. Testin bildirdiği önbellek sürümünü gerekirse sw.js içinde güncelle ve testleri tekrarla.

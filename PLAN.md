@@ -25,8 +25,8 @@
 - Havuç ve buğday tarlaları, yerleştirilmiş en az bir yel değirmeni varsa bir ek ürün veriyor. Depodaki değirmenler sayılmıyor. Web paketinde tezgâh, hasat ve market testleri geçti.
 
 - Devam hakkı, güçler, günlük ödül ve çark kayıtları için ikinci yazım hatasını sınadık. Başarısız hamle kazancı oturum içinde yeniden deneniyor. Eşzamanlı sekmeler için tam işlem garantisi yok.
-- Günlük görev etiketi katlayıcıyı izliyor. Bozuk günlük tahta yeniden açılmıyor. Ana oyundan köy alışverişine ve borç ödemeye dönüş tarayıcı depolama taklidiyle sınandı.
-- Yerel doğrulama için `node test.js && node test-club.js && node test-offline.js && node test-market.js && node test-bank.js` çalıştır.
+- Günlük görev etiketi katlayıcıyı izliyor. Bozuk günlük tahta yeniden açılmıyor. Ana oyundan köy alışverişine gidiş ve dönüş tarayıcı depolama taklidiyle sınandı.
+- Yerel doğrulama için `node test.js && node test-club.js && node test-offline.js && node test-market.js` çalıştır.
 
 ## Doğrulanan sonuçlar
 

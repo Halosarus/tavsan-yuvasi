@@ -14,7 +14,7 @@
 
 - `index.html` giriş ve çizimi, `game.js` tahta kurallarını, `club.js` menüleri ve kayıt akışını yönetir.
 - Ana oyunda satın alınan kıyafetler Kaçış’ta da giyilir. `yuva.dolap` kimliklerini `outfits.js` ve `modeller.gd` arasında eşleştir. Fiyatlar ana oyunda kalır.
-- `yuva.bank` ortak bakiyedir. Eski `yuva.delta` geçişini koru. `garden.js` RATE ve `dolap.gd` HAVUC_KAT eşleşmeli (ikisi de 1). Banka sınırı ve tutarları `banka.js` BANK içindedir. `bahce.boost` bitiş zamanını milisaniye olarak tutar.
+- `yuva.bank` ortak bakiyedir. Eski `yuva.delta` geçişini koru. `garden.js` RATE ve `dolap.gd` HAVUC_KAT eşleşmeli (ikisi de 1). `bahce.boost` bitiş zamanını milisaniye olarak tutar.
 - Bahçe ve Köyüm aynı `bahce.yard` ve `bahce.eco` verilerini kullanır. `yard.js` tür sırasını ve `eco.js` ürün miktarlarını `koy.gd` ile uyumlu tut. Koşu hediyeleri ayrı `yuva.koy` kaydında kalır.
 
 Evler için `bahce.yard[i].room` isteğe bağlı bir dizidir. Eşyanın `k` alanı oda kataloğundaki sıra, `c` alanı 7×5 yerleşimdeki göz, `r` alanı 0–3 arası çeyrek dönüş sayısıdır. Depodakilerde `c=-1` kullanılır. 31 numaralı giriş boş kalır. Yapıyı taşırken ya da depolarken alanı koru. Katalog 0–109 numaralı 110 eşya içerir. Her evde depo dâhil en fazla 128 kayıt tutulur. Fiyatlar için `blender/katalog.py` ile `esya.gd` ve `kacis/market.js` dosyalarını birlikte üret. Satın alma işlemi `yuvaRoom` üzerinden yürür.
