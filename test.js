@@ -158,7 +158,7 @@ console.log(`tamam. bot ort.: ${avg(0)} hamle, ${avg(1)} birleşme, ${avg(2)} kr
   const full={on:Object.fromEntries(sets[2].ids.map(id=>[outfits[id].slot,id]))};
   assert.equal(wornSet(full),sets[2]); full.on.bas="bere"; assert.equal(wornSet(full),undefined); assert.ok(!wornSet(null));
   for(const o of Object.values(outfits)) assert.ok(!/NaN|undefined/.test(o.svg));
-  for(const shelf of Object.values(byShelf)) shelf.slice(0,10).forEach((o,i)=>{assert.equal(o.price,200*2**i);assert.ok(o.svg&&!/NaN|undefined/.test(o.svg));});
+  for(const shelf of Object.values(byShelf)) shelf.slice(0,10).forEach((o,i)=>{assert.equal(o.price,200*2**i+200);assert.ok(o.svg&&!/NaN|undefined/.test(o.svg));});
   me.own=["fular","papyon"]; me.on={};
   wear(me,"fular"); wear(me,"papyon"); assert.equal(me.on.boyun,"papyon");
   wear(me,"fular"); assert.equal(me.on.boyun,"fular");

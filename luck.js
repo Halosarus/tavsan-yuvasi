@@ -1,6 +1,6 @@
 // Günlük giriş ödülü ve Çarkıfelek. Art arda gelinen gün ödülü büyütür; 7 günde bir baştan başlar.
 const DAILY_GIFTS = [25, 35, 45, 60, 75, 100, 150];
-const SPIN_CHANCE = .25, SURPRISE_MAX = 1000, SURPRISE_ELSE = 500; // sürpriz kıyafet: en çok bu fiyatta; hepsi alınmışsa havuç
+const SPIN_CHANCE = .25, SURPRISE_MAX = 1200, SURPRISE_ELSE = 500; // sürpriz kıyafet: en çok bu fiyatta; hepsi alınmışsa havuç
 // [ödül (havuç; 0: sürpriz kıyafet), yüzde]. Dilim sırası çarktaki sıradır.
 const WHEEL = [[10, 28], [100, 8], [20, 24], [0, 3], [30, 18], [250, 5], [50, 13], [1000, 1]];
 

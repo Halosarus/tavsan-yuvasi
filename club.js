@@ -156,11 +156,40 @@ function boostLeft() {
   const minutes=Math.ceil((profile.boost-Date.now())/60000), hours=Math.floor(minutes/60);
   return (hours?hours+" sa ":"")+(minutes%60||!hours?minutes%60+" dk":"").trim();
 }
+// Yuvam'ın iki sekmesi
+const debt=()=>debtNow(store.get("yuva.banka")), owed=(d=debt())=>d.ana+d.faiz;
+const homeTabs=at=>`<div class="tabs two"><button id="tabHome" aria-pressed="${!at}">🏡 Yuvam</button><button id="tabBank" aria-pressed="${!!at}">🏦 Banka${owed()?" · borç "+tl(owed()):""}</button></div>`;
+const bindTabs=()=>{ $("tabHome").onclick=()=>menu(); $("tabBank").onclick=()=>bankPanel(); };
+const PATRON={color:2,on:{bas:"silindir",yuz:"monokl",boyun:"papyon"}};
+function bankPanel(note="") {
+  const d=debt(), total=owed(d), have=balance(), all=Math.min(have,total), hours=Math.max(1,Math.ceil((d.t+BANK.day-Date.now())/36e5));
+  const grows=d.faiz<d.ana?`Faize ${hours} saat var<b>+${tl(Math.min(dailyInterest(d.ana),d.ana-d.faiz))} 🥕</b>`:"Faiz üst sınıra ulaştı, artık büyümüyor.";
+  show(homeTabs(1)+`<section class="hero">${avatar("",PATRON)}<h2>Patron Tavşan</h2><span role="status">${note||(total?"Borcunu bekletme, her gün faiz biner.":"Borcun yok, aferin! Havuç lazım olursa buradayım.")}</span></section>
+    ${total?`<section><h2>Borcun · ${tl(total)} 🥕</h2><p>Ana borç<b>${tl(d.ana)} 🥕</b></p><p>Biriken faiz<b>${tl(d.faiz)} 🥕</b></p><p>${grows}</p>
+    <div class="actions">${[100,500].filter(n=>n<all).map(n=>`<button data-pay="${n}">${tl(n)} öde</button>`).join("")}<button data-pay="${all}" ${all?"":"disabled"}>${all?(all<total?"Elindekini öde":"Hepsini öde")+" · "+tl(all):"Ödeyecek havucun yok"}</button></div></section>`:""}
+    <section><h2>Borç çek</h2><div class="actions">${BANK.loans.map(n=>`<button data-loan="${n}" ${total+n>BANK.limit?"disabled":""}>${tl(n)} 🥕</button>`).join("")}</div>
+    <p>Borcun en çok ${tl(BANK.limit)} 🥕 olana kadar çekebilirsin. Ödenmeyen borca her gün ana borcun %${BANK.rate*100}’u kadar faiz biner. Faiz ana borcu geçmez.</p></section>
+    <section><h2>Köy vergisi</h2><p>Köye her giriş<b>${BANK.toll} 🥕</b></p><p>Köyde her dakika<b>${BANK.minute} 🥕</b></p><p>Havucun yetmezse eksik kalan buraya borç yazılır.</p></section>`,"Banka");
+  bindTabs();
+  // Pencere açıkken Kaçış borcu değiştirmiş olabilir; işlem anındaki kayıttan hesapla.
+  panel.querySelectorAll("[data-pay]").forEach(b=>b.onclick=()=>{
+    const now=debt(), n=Math.min(+b.dataset.pay,owed(now),balance());
+    if(!n || !trade(n,"yuva.banka",payDebt(now,n))) return bankPanel();
+    updateClub(); sound([523,659,784]); bankPanel(owed()?tl(n)+" 🥕 ödedin. Kalan "+tl(owed())+" 🥕.":"Borcun kapandı. Seninle iş yapmak güzel!");
+  });
+  panel.querySelectorAll("[data-loan]").forEach(b=>b.onclick=()=>{
+    const n=+b.dataset.loan, now=debt();
+    if(owed(now)+n>BANK.limit) return bankPanel();
+    if(!confirm(tl(n)+" havuç borç alınsın mı? Ödeyene kadar her gün "+tl(dailyInterest(n))+" havuç faiz biner.")) return;
+    if(!trade(-n,"yuva.banka",addDebt(now,n))) return;
+    updateClub(); sound([392,523]); bankPanel("Al bakalım, "+tl(n)+" 🥕. Unutma, defterime yazdım!");
+  });
+}
 function menu() {
   daily(profile);
   const p=profile;
   const badges=[[p.merges>=1,"İlk dost"],[best>=500,"Usta"],[p.crowns>=3,"Efsane"],[p.yard.length>=3,"Bahçıvan"]];
-  show(`<section class="hero">${p.crowns?bunny(3,"rank"+rank()):avatar()}
+  show(homeTabs(0)+`<section class="hero">${p.crowns?bunny(3,"rank"+rank()):avatar()}
     <h2>${p.crowns?ranks[rank()]+" Tavşan":"Yavru"} · Seviye ${1+Math.floor(p.xp/500)}</h2>
     ${p.xp%500} / 500 puan · ${p.crowns} taç
     <p>Her taçta gelişir. Kral → Kraliçe → Efsanevi. Taç bonusu 3, 5 ve 7 🥕.</p></section>
@@ -181,6 +210,7 @@ function menu() {
     ${skies.map(([name,rule])=>`<p>${name}<b>${rule}</b></p>`).join("")}
     <label>Müzik<input id="music" type="range" value="${p.music}"></label>
     <label>Efektler<input id="effects" type="range" value="${p.effects}"></label>${muted?"Ana ses kapalı 🔇":""}</section>`);
+  bindTabs();
   $("sky").onchange=e=>{p.sky=+e.target.value; saveProfile(); weather(); saveGame();};
   for (const id of ["music","effects"]) $(id).onchange=e=>{
     p[id]=+e.target.value; saveProfile();
@@ -208,11 +238,11 @@ function menu() {
 const tl=n=>n.toLocaleString("tr-TR");
 // Kaçış'taki 3B köye doğrudan yol: bir kez açılır, sonra hep ücretsiz.
 const FARM_PRICE=5000;
-const farmButton=()=>`<button id="farm" ${profile.farm||balance()>=FARM_PRICE?"":"disabled"}>🚜 Tarlaya git${profile.farm?"":" · "+tl(FARM_PRICE)+" 🥕"}</button>`;
+const farmButton=()=>`<button id="farm" ${profile.farm||balance()>=FARM_PRICE?"":"disabled"}>🚜 Tarlaya git${profile.farm?"":" · "+tl(FARM_PRICE)+" 🥕"}<br><small>Giriş ${BANK.toll}, dakikası ${BANK.minute} 🥕</small></button>`;
 function goFarm() {
   if(!navigator.onLine) return alert("Tarlaya gitmek için internet gerekiyor.");
   if(!profile.farm) {
-    if(!confirm("Tarla yolu "+tl(FARM_PRICE)+" havuca açılsın mı? Bir kez ödersin, sonra istediğin zaman gidersin.") || !trade(FARM_PRICE,"bahce",{...profile,farm:true})) return;
+    if(!confirm("Tarla yolu "+tl(FARM_PRICE)+" havuca açılsın mı? Yolu bir kez açarsın. Ayrıca her girişte "+BANK.toll+", köyde her dakika "+BANK.minute+" havuç alınır.") || !trade(FARM_PRICE,"bahce",{...profile,farm:true})) return;
     profile.farm=true;
   } else saveProfile();
   saveGame();

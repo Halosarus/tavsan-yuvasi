@@ -1,6 +1,7 @@
 // Dolap: her raf kendi yerine takılır (aynı raftan tek kıyafet). Kimlikler Kaçış oyunundaki "t_" kıyafetleriyle aynı.
 // Çizimler tavşanla aynı 40x40 karede: göz (14,25) ve (26,25), başın tepesi y=14.5, kulak uçları y=-1.
 const FIRST_PRICE = 200; // rafın ilki; sonraki her kıyafet iki katı
+const EXTRA = 200; // her kıyafetin fiyatına eklenir
 const star = (x, y, r, fill) => `<path d="M${Array.from({ length: 10 }, (_, i) => { const a = i * Math.PI / 5 - Math.PI / 2, d = i % 2 ? r * .45 : r; return (x + d * Math.cos(a)).toFixed(1) + " " + (y + d * Math.sin(a)).toFixed(1); }).join("L")}Z" fill="${fill}"/>`;
 const heart = (x, y, fill) => `<path transform="translate(${x} ${y})" d="M0 4.5C-6 .5-4.5-4 -2.2-4Q-.5-4 0-2.2Q.5-4 2.2-4C4.5-4 6 .5 0 4.5Z" fill="${fill}"/>`;
 const dot = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
@@ -196,19 +197,19 @@ const sets = [
     ["lavkolye", "Lav taşı kolye", cord("#2a2533") + '<path d="M15 39l5-2.5 5 2.5 1 5-6 4-6-4z" fill="#3a2c33"/><path d="M17 40l3 2.5-1.5 3.5M20 42.5l4-2" fill="none" stroke="#ff7a2e" stroke-width="1.5" stroke-linecap="round"/>'],
     ["ankakanat", "Anka kanatları", pair('<path d="M9 25Q2 8-11 6Q-8 11-11 13Q-14 14-15 19Q-11 19-11 22Q-13 25-12 29Q-8 27-6 29Q-7 33-4 37Q0 32 9 33z" fill="#f0502a"/><path d="M9 27Q2 15-6 13Q-5 17-7 19Q-7 22-5 23Q-6 26-3 28Q0 27 9 31z" fill="#ffb02e"/><path d="M8 28Q3 21-1 20Q-1 24 1 26z" fill="#fff09a"/>')],
     ["kivilcim", "Kıvılcım", '<path d="M28 11Q22 9 23 3Q25 5 25.5 3Q25-2 29-6Q29-1 32 0Q32.5-1.5 32-3Q36 3 33 8Q31 11 28 11z" fill="#f0502a"/><path d="M28 10Q25 8 26.5 4.5Q28 5.5 28.5 2Q32 5 30.5 8Q29.5 10 28 10z" fill="#ffd23e"/>']]]
-].map(([name, icon, price, items]) => ({ name, icon, price, items, ids: items.map(([id]) => id) }));
+].map(([name, icon, price, items]) => ({ name, icon, price: price + EXTRA, items, ids: items.map(([id]) => id) }));
 const SLOTS = shelves.map(([slot]) => slot);
 // kimlik -> { name, slot, price, svg }
 const outfits = Object.fromEntries([
-  ...shelves.flatMap(([slot, , , items]) => Object.entries(items).map(([id, [name, svg]], i) => [id, { name, slot, svg, price: FIRST_PRICE * 2 ** i }])),
+  ...shelves.flatMap(([slot, , , items]) => Object.entries(items).map(([id, [name, svg]], i) => [id, { name, slot, svg, price: FIRST_PRICE * 2 ** i + EXTRA }])),
   ...sets.flatMap(({ price, items }) => items.map(([id, name, svg], i) => [id, { name, slot: SLOTS[i], svg, price }]))]);
 // Çiftçi Halil'in kıyafetleri: burada alınır, Kaçış'ta giydirilir. Kimlikler Kaçış'taki HALIL_OUTFITS ile aynı.
 const halil = {
-  h_esarp: { name: "Kareli eşarp", price: 200, crop: "4 29 32 20", svg: outfits.ekosefular.svg },
-  h_kasket: { name: "Mavi kasket", price: 400, crop: "6 0 34 22", svg: outfits.kasket.svg },
-  h_kovboy: { name: "Kovboy şapkası", price: 800, crop: "0 0 40 22", svg: outfits.kovboy.svg },
-  h_yelek: { name: "Deri yelek", price: 1600, crop: "4 2 32 36", svg: '<path d="M11 4Q9 14 6 16V36H18V14L14 4zM29 4Q31 14 34 16V36H22V14L26 4z" fill="#7a5030"/><path d="M14 4L18 14V20L10 9zM26 4L22 14V20L30 9z" fill="#a9713f"/><path d="M8 27h7M25 27h7" stroke="#54331c" stroke-width="1.6"/>' + dot(16, 24, 1.1, "#ffd23e") + dot(16, 30, 1.1, "#ffd23e") },
-  h_asci: { name: "Aşçı şapkası", price: 3200, crop: "4 -6 32 26", svg: outfits.asci.svg }
+  h_esarp: { name: "Kareli eşarp", price: 200 + EXTRA, crop: "4 29 32 20", svg: outfits.ekosefular.svg },
+  h_kasket: { name: "Mavi kasket", price: 400 + EXTRA, crop: "6 0 34 22", svg: outfits.kasket.svg },
+  h_kovboy: { name: "Kovboy şapkası", price: 800 + EXTRA, crop: "0 0 40 22", svg: outfits.kovboy.svg },
+  h_yelek: { name: "Deri yelek", price: 1600 + EXTRA, crop: "4 2 32 36", svg: '<path d="M11 4Q9 14 6 16V36H18V14L14 4zM29 4Q31 14 34 16V36H22V14L26 4z" fill="#7a5030"/><path d="M14 4L18 14V20L10 9zM26 4L22 14V20L30 9z" fill="#a9713f"/><path d="M8 27h7M25 27h7" stroke="#54331c" stroke-width="1.6"/>' + dot(16, 24, 1.1, "#ffd23e") + dot(16, 30, 1.1, "#ffd23e") },
+  h_asci: { name: "Aşçı şapkası", price: 3200 + EXTRA, crop: "4 -6 32 26", svg: outfits.asci.svg }
 };
 // Beş parçası da giyili takım; yoksa undefined.
 const wornSet = me => me && sets.find(s => s.ids.every((id, i) => me.on[SLOTS[i]] === id));

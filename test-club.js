@@ -8,9 +8,10 @@ function session(wallet = "yuva.bank", fail = "") {
   const data = new Map([[wallet, "10000"], ["yuva.dolap", '{"color":0,"own":[],"on":{}}']]);
   const warnings = [], writes = {}, elements = {};
   const wear = {dataset:{wear:Object.keys(require("./outfits.js").outfits)[0]}};
+  const loan = {dataset:{loan:"1000"}}, pay = {dataset:{pay:"400"}};
   const el = id => elements[id] ??= {
     dataset:{}, classList:{toggle(){}}, addEventListener(){}, setAttribute(){}, focus(){}, showModal(){},
-    querySelector: s=>el(s), querySelectorAll: s=>s==="[data-wear]"?[wear]:[],
+    querySelector: s=>el(s), querySelectorAll: s=>s==="[data-wear]"?[wear]:s==="[data-loan]"?[loan]:s==="[data-pay]"?[pay]:[],
     set innerHTML(html) { this.html = html; writes[id] = (writes[id] || 0) + 1; }
   };
   const ctx = vm.createContext({
@@ -22,11 +23,11 @@ function session(wallet = "yuva.bank", fail = "") {
     alert: msg=>warnings.push(msg), addEventListener(){}, setInterval(){}, sound(){}, snow(){}, drawBoard(){}, state:{}
   });
   const run = code => vm.runInContext(code, ctx);
-  for(const f of ["garden.js","outfits.js","eco.js","yard.js"]) run(read(f));
+  for(const f of ["garden.js","outfits.js","eco.js","yard.js","banka.js"]) run(read(f));
   const html=read("index.html");
   run(html.slice(html.indexOf("const $ ="), html.indexOf("const valid =")));
   run(read("club.js"));
-  return {run, data, warnings, writes, el, wear};
+  return {run, data, warnings, writes, el, wear, loan, pay};
 }
 
 for (const wallet of ["yuva.bank","yuva.delta"]) {
@@ -80,6 +81,21 @@ for (const fail of ["yuva.bank","yuva.dolap",""]) test("Kıyafet iadesi / "+(fai
     run(`mine.own.push("${id}"); wardrobe()`);
     assert.doesNotMatch(el("panel").html,/id="code"/); // ikinci kez kullanılamaz
   }
+});
+
+for (const wallet of ["yuva.bank","yuva.delta"]) for (const fail of [wallet,"yuva.banka",""]) test("Banka "+wallet+" / "+(fail||"başarı"),()=>{
+  const {run,data,warnings,loan,pay,el}=session(wallet,fail);
+  run("var confirm=()=>true; bankPanel()");
+  loan.onclick();
+  if(fail) { assert.equal(+data.get(wallet),10000); assert.equal(data.get("yuva.banka"),undefined); return assert.equal(warnings.length,1); }
+  assert.equal(+data.get(wallet),11000);
+  assert.match(el("panel").html,/Borcun · 1\.000/);
+  for(let i=0;i<9;i++) loan.onclick(); // sınırda durur
+  assert.equal(run("owed()"),5000); assert.equal(+data.get(wallet),15000);
+  pay.onclick();
+  assert.equal(run("owed()"),4600); assert.equal(+data.get(wallet),14600);
+  pay.dataset.pay="99999"; pay.onclick(); // fazlası alınmaz
+  assert.equal(run("owed()"),0); assert.equal(+data.get(wallet),10000);
 });
 
 test("Üst çubuk değişmeyen simgeleri korur",()=>{

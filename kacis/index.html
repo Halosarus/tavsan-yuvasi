@@ -116,10 +116,11 @@ const AC = window.AudioContext;
 if (AC) window.AudioContext = class extends AC { constructor(...a) { super(...a); sesler.push(this); } };
 for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, () => sesler.forEach(c => c.state !== 'running' && c.resume()), true);
 		</script>
+		<script src="../banka.js"></script>
 		<script src="market.js"></script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":5673700,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":5674612,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 
