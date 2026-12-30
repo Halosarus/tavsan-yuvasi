@@ -210,6 +210,7 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
     <path d="M18.2 28h3.6L20 30z" fill="#e8577e"/><path d="M16.8 31.2q1.6 1.9 3.2 0q1.6 1.9 3.2 0" fill="none" stroke="var(--line)" stroke-width="1.1" stroke-linecap="round"/>
   </symbol>
   <symbol id="crown" viewBox="0 0 40 40" overflow="visible"><path d="M10 17L8 5l7 5 5-8 5 8 7-5-2 12q-10-3-20 0z" fill="#ffd23e" stroke="#d98a12" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20" cy="11.5" r="1.8" fill="#f2628f"/></symbol>
+  <symbol id="noel" viewBox="0 0 40 40" overflow="visible"><path d="M8.5 16Q10 3 22-3Q31-6 36 5Q29 3 28.5 6Q31 10 31.5 16Q20 11 8.5 16z" fill="#e0322f"/><path d="M22-3Q31-6 36 5Q29 3 28.5 6Q27 1 22-3z" fill="#b81f28"/><path d="M8.5 16.5Q20 11 31.5 16.5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="7" r="3.6" fill="#fff"/></symbol>
   <symbol id="carrot" viewBox="0 0 20 34" preserveAspectRatio="xMidYMin"><path d="M3 4Q10-2 17 4Q17 18 10 34Q3 18 3 4Z" fill="#ff8b3d"/><path d="M5 10h5M11 16h4M7 21h4" stroke="#d9661a" stroke-width="1.5" stroke-linecap="round"/></symbol>
 </svg>
 
@@ -256,14 +257,15 @@ dialog button { margin-top: 16px; width: 100%; padding: 13px; border-radius: 18p
 <script>
 const $ = id => document.getElementById(id);
 const boardEl = $("board"), trayEl = $("tray");
-const bunny = (level, cls = "") => `<svg class="bn l${level} ${cls}" viewBox="0 0 40 40" aria-hidden="true"><use href="#bunny"/>${level === KING ? '<use href="#crown" width="40" height="40" transform="translate(7 4.5) scale(.65)"/>' : ""}</svg>`;
+const NOEL = '<use class="noel" href="#noel"/>'; // yalnız yılbaşında görünür (club.css)
+const bunny = (level, cls = "") => `<svg class="bn l${level} ${cls}" viewBox="0 0 40 40" aria-hidden="true"><use href="#bunny"/>${level === KING ? '<use href="#crown" width="40" height="40" transform="translate(7 4.5) scale(.65)"/>' : NOEL}</svg>`;
 const block = b => `<div class="blk c${b.color}">${b.bunny ? bunny(b.bunny) : ""}</div>`;
 const pieceHTML = p => `<div class="piece">${p.cells.map(([r, c], i) =>
   `<div class="blk c${p.color}" style="grid-area:${r + 1}/${c + 1}">${i === p.bunny ? bunny(1) : ""}</div>`).join("")}</div>`;
 
 const avatar = (cls = "", me = mine || { color: 0, on: {} }) => {
   const [, fur, eye, glint] = furs[me.color] || furs[0], put = slot => outfits[me.on[slot]]?.svg || "";
-  return `<svg class="bn me ${cls}" style="--fur:${fur};--eye:${eye};--line:${eye};--glint:${glint}" viewBox="0 0 40 40" aria-hidden="true">${put("sirt")}<use href="#bunny"/>${["boyun", "yuz", "bas", "kulak"].map(put).join("")}${wornSet(me) ? AURA : ""}</svg>`;
+  return `<svg class="bn me ${cls}" style="--fur:${fur};--eye:${eye};--line:${eye};--glint:${glint}" viewBox="0 0 40 40" aria-hidden="true">${put("sirt")}<use href="#bunny"/>${me.on.bas ? "" : NOEL}${["boyun", "yuz", "bas", "kulak"].map(put).join("")}${wornSet(me) ? AURA : ""}</svg>`;
 };
 
 // Gizli pencerede depolama hata verebilir; oyun kayıtsız da çalışır.
@@ -625,7 +627,7 @@ function begin() {
 }
 draw();
 drawMute();
-$("start").innerHTML = avatar() + "<b>Tavşan Yuvası</b><span>Oynamak için dokun</span>" + installHint(navigator.userAgent);
+$("start").innerHTML = avatar() + "<b>Tavşan Yuvası</b>" + (yilbasi() ? "<span>🎄 Mutlu yıllar 2027!</span>" : "") + "<span>Oynamak için dokun</span>" + installHint(navigator.userAgent);
 $("start").onclick = () => { $("start").hidden = true; sound([440, 660]); if (!begin.done) { begin.done = true; begin(); } };
 if (matchMedia("(pointer: coarse)").matches) $("start").hidden = false;
 else begin();

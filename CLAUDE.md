@@ -19,6 +19,8 @@
 
 Evler için `bahce.yard[i].room` isteğe bağlı bir dizidir. Eşyanın `k` alanı oda kataloğundaki sıra, `c` alanı 7×5 yerleşimdeki göz, `r` alanı 0–3 arası çeyrek dönüş sayısıdır. Depodakilerde `c=-1` kullanılır. 31 numaralı giriş boş kalır. Yapıyı taşırken ya da depolarken alanı koru. Katalog 0–109 numaralı 110 eşya içerir. Her evde depo dâhil en fazla 128 kayıt tutulur. Fiyatlar için `blender/katalog.py` ile `esya.gd` ve `kacis/market.js` dosyalarını birlikte üret. Satın alma işlemi `yuvaRoom` üzerinden yürür.
 
+Yılbaşı görünümü 4 Ocak 2027’de kendiliğinden kalkar. Tarih `game.js` (`yilbasi`), `kacis/index.html` ve kardeş depodaki `main.gd` (`new_year`) içinde aynı olmalı. Tema yalnız görünümdür; havanın oyuna etkisini değiştirmez.
+
 `yuva.dostlar` oyuncunun ortak dost kaydıdır. `active` değeri -1 (dinleniyor) veya 0–4 arasındadır. `love` dizisi her dost için 0–5 arası sevgi puanını saklar. 100–104 numaralı eşyalardan ilgili olanı odaya yerleştirilirse sevgi iki artar. Dost seçimi para ve arazi kullanmaz.
 
 ## Godot yayını

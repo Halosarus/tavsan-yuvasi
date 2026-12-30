@@ -1,6 +1,6 @@
 // Çalıştır: node test.js
 const assert = require("node:assert");
-const { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot, dailyGame, DAILY_PIECES } = require("./game.js");
+const { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot, dailyGame, DAILY_PIECES, yilbasi } = require("./game.js");
 
 const game = (cells, piece) => {
   const s = newGame();
@@ -26,6 +26,13 @@ const domino = { cells: [[0, 0], [0, 1]], color: 1, bunny: 0 };
   const { gained, allClear, ...move } = place(s, 2, 3, 3);
   assert.deepStrictEqual(preview, move);
   assert.ok(s.tray.every(Boolean));
+}
+{ // Yılbaşı teması 3 Ocak gecesi biter; Kaçış'ın yükleme sayfası aynı tarihi kullanır
+  assert.ok(yilbasi(new Date(2026, 11, 31)));
+  assert.ok(yilbasi(new Date(2027, 0, 3, 23, 59, 59)));
+  assert.ok(!yilbasi(new Date(2027, 0, 4)));
+  const read = f => require("node:fs").readFileSync(__dirname + "/" + f, "utf8"), end = "new Date(2027, 0, 4)";
+  assert.ok(read("game.js").includes(end) && read("kacis/index.html").includes(end));
 }
 { // sıra silme + geçersiz hamle + kombo bitişi
   const s = game([0, 1, 2, 3, 4, 5].map(k => [k, 0]), domino);

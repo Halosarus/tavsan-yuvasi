@@ -19,7 +19,7 @@ function session(wallet = "yuva.bank", fail = "", saved) {
       setItem(k,v) { if(k===fail) throw new DOMException("Dolu","QuotaExceededError"); data.set(k,v); }
     },
     document:{getElementById:el, body:el("body"), querySelector:el, addEventListener(){}},
-    alert: msg=>warnings.push(msg), addEventListener(){}, setInterval(){}, sound(){}, snow(){}, drawBoard(){}, state:{}
+    alert: msg=>warnings.push(msg), addEventListener(){}, setInterval(){}, sound(){}, snow(){}, drawBoard(){}, state:{}, yilbasi:()=>false
   });
   const run = code => vm.runInContext(code, ctx);
   for(const f of ["garden.js","outfits.js","eco.js","yard.js"]) run(read(f));
@@ -28,6 +28,14 @@ function session(wallet = "yuva.bank", fail = "", saved) {
   run(read("club.js"));
   return {run, data, warnings, writes, el, wear};
 }
+
+test("Yılbaşı görünümü havanın kuralını değiştirmez, süresi bitince kalkar",()=>{
+  const {run,el}=session("yuva.bank"), look=()=>[el("body").dataset.sky,run("state.sky"),el("skyNote").textContent];
+  run("yilbasi=()=>true; profile.sky=4; weather()");
+  assert.deepEqual(look(),[2,4,"🎄 2027 · 🌙 Kral 5×5 temizler"]);
+  run("yilbasi=()=>false; weather()");
+  assert.deepEqual(look(),[4,4,"🌙 Kral 5×5 temizler"]);
+});
 
 for (const wallet of ["yuva.bank","yuva.delta"]) {
   for (const fail of [wallet,"yuva.dolap",""]) test(wallet+" alışveriş / "+(fail||"başarı"),()=>{

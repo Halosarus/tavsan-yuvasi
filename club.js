@@ -83,15 +83,18 @@ function apology() {
   $("toNew").onclick=()=>garden();
 }
 const skies = [["☀️ Güneş","Birleşme +10 puan"],["🌧️ Yağmur","Her sıra +1 🥕"],["❄️ Kar","Kar tanesi +15 puan"],["🌇 Gün batımı","Kombo daha uzun sürer"],["🌙 Gece","Kral 5×5 temizler"]];
+let lastSky;
 function weather() {
   const sky = state.daily ? state.sky : profile.sky < 0 ? Math.floor(Date.now()/120000)%5 : profile.sky, header = document.querySelector("header");
-  const changed = header.dataset.sky !== String(sky);
-  state.sky = sky;
+  // Yılbaşında görünüm hep karlı gece; havanın oyuna etkisi (sky) sürer.
+  const party = yilbasi(), scene = party ? 2 : sky, changed = lastSky !== sky;
+  state.sky = lastSky = sky;
   snow(state);
-  header.dataset.sky = document.body.dataset.sky = sky;
-  document.querySelector('meta[name="theme-color"]').content = ["#8fd3ee","#5d7f99","#8ea6ba","#ec9289","#141a42"][sky];
-  document.body.classList.toggle("night",sky===4);
-  $("skyNote").textContent = skies[sky][0].split(" ")[0]+" "+skies[sky][1];
+  header.dataset.sky = document.body.dataset.sky = scene;
+  document.body.classList.toggle("yilbasi",party);
+  document.querySelector('meta[name="theme-color"]').content = party ? "#16204f" : ["#8fd3ee","#5d7f99","#8ea6ba","#ec9289","#141a42"][sky];
+  document.body.classList.toggle("night",scene===4);
+  $("skyNote").textContent = (party ? "🎄 2027 · " : "")+skies[sky][0].split(" ")[0]+" "+skies[sky][1];
   if (changed) drawBoard();
 }
 setInterval(() => {
@@ -293,7 +296,7 @@ function garden(say="") {
   tend(); updateClub();
   const seenX=panel.querySelector(".land")?.scrollLeft||0, wide=plots(), MAX_ITEMS=maxItems();
   const p=profile, e=p.eco, yard=p.yard, out=planted(yard), stored=yard.filter(o=>o.d), editing=edit!==null, chosen=yard[edit], worms=e.pests<1.2?0:Math.min(6,Math.ceil(e.pests/3));
-  show(`<div class="land" tabindex="0" aria-label="Bahçe, yana kaydır"><div class="eco ${editing?"editing":""}" data-sky="${state.sky}" style="width:${wide*100}%">
+  show(`<div class="land" tabindex="0" aria-label="Bahçe, yana kaydır"><div class="eco ${editing?"editing":""}" data-sky="${yilbasi()?2:state.sky}" style="width:${wide*100}%">
     ${Array.from({length:wide},(_,i)=>`<div class="tile ${i%2?"turned":""}" style="left:${i*100/wide}%;width:${100/wide+.2}%"></div>`).join("")}
     ${yard.map((o,n)=>o.d?"":`<button class="it ${n===edit?"chosen":""}" data-n="${n}" aria-label="${kinds[o.k].name}"><span class="${PLANTS[o.k]?(e.water<12?"dry ":"")+(o.g>=100?"ripe":""):o.k===BEE||o.k===BUTTERFLY?"fly2":""}">${drawKind(o.k,o.g??10)}</span>${n===edit?`<i class="grip ${o.x%100>50?"left":""}" aria-hidden="true">⤢</i>`:""}</button>`).join("")}
     ${editing?"":Array.from({length:worms},(_,k)=>`<button class="it worm" aria-label="Tırtıl" style="left:${8+(k*37)%84}%;bottom:${k%2?34:3}%;width:26px;z-index:101"><span><svg viewBox="0 20 60 34">${art.worm()}</svg></span></button>`).join("")

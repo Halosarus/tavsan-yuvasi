@@ -49,7 +49,13 @@ body {
 /* Yalnız yüklenirken (ya da yüklenemezse) görünür; oyun açılınca menünün kendi düğmesi var */
 #yuva { display: none; }
 #status ~ #yuva { display: block; position: absolute; left: 14px; top: 14px; padding: 14px 18px; border-radius: 18px; border-bottom: 5px solid #bab3a6; background: #fff6e3; color: #4a2c20; font: 600 17px "Baloo 2", system-ui, sans-serif; text-decoration: none; }
-@media (prefers-reduced-motion: reduce) { .tavsan, .tavsan svg, .yer i { animation: none } }
+/* Yılbaşı görünümü; tarih ana oyundaki game.js yilbasi() ile aynı */
+.sapka { display: none; }
+.yilbasi .sapka { display: inline; }
+.yilbasi #status { background: radial-gradient(circle at 24px 31px, #fff 2px, #fff0 3.6px) 0 0 / 137px 118px, radial-gradient(circle at 17px 62px, #fff9 1.1px, #fff0 2.2px) 0 0 / 89px 74px, linear-gradient(#111a45, #5d69ab 62%); animation: kar 5s linear infinite; }
+.yilbasi .yer { border-top-color: #eaf2fc; }
+@keyframes kar { to { background-position: 137px 472px, 89px 296px, 0 0; } }
+@media (prefers-reduced-motion: reduce) { .yilbasi #status, .tavsan, .tavsan svg, .yer i { animation: none } }
 
 #status-notice {
 	background-color: #5b3943;
@@ -89,6 +95,7 @@ body {
 				<g fill="#ffb3c4"><ellipse cx="13.5" cy="10.5" rx="2.1" ry="7.5" transform="rotate(-9 13.5 10)"/><ellipse cx="26.5" cy="10.5" rx="2.1" ry="7.5" transform="rotate(9 26.5 10)"/><circle cx="10.5" cy="29.5" r="2.7"/><circle cx="29.5" cy="29.5" r="2.7"/></g>
 				<g fill="#3a2230"><circle cx="14" cy="25" r="2.3"/><circle cx="26" cy="25" r="2.3"/></g><g fill="#fff"><circle cx="14.8" cy="24.2" r=".8"/><circle cx="26.8" cy="24.2" r=".8"/></g>
 				<path d="M18.2 28h3.6L20 30z" fill="#e8577e"/><path d="M16.8 31.2q1.6 1.9 3.2 0q1.6 1.9 3.2 0" fill="none" stroke="#3a2230" stroke-width="1.1" stroke-linecap="round"/>
+				<g class="sapka"><path d="M8.5 16Q10 3 22-3Q31-6 36 5Q29 3 28.5 6Q31 10 31.5 16Q20 11 8.5 16z" fill="#e0322f"/><path d="M8.5 16.5Q20 11 31.5 16.5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"/><circle cx="36" cy="7" r="3.6" fill="#fff"/></g>
 			</svg></div>
 			<progress id="status-progress"></progress>
 			<div id="status-notice"></div>
@@ -97,6 +104,7 @@ body {
 		<a id="yuva" href="../">↩ Yuvaya dön</a>
 
 		<script>
+if (new Date() < new Date(2027, 0, 4)) document.documentElement.classList.add('yilbasi');
 // Adresin sonundaki sayı Tavşan Yuvası'ndan gelen puandır: kacis/#2534
 const puan = parseInt(location.hash.slice(1), 10);
 if (location.hash === '#koy') {
@@ -119,7 +127,7 @@ for (const ev of ['pointerdown', 'touchend', 'keydown']) addEventListener(ev, ()
 		<script src="market.js"></script>
 		<script src="index.js"></script>
 		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":11840264,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
+const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":true,"fileSizes":{"index.pck":11843112,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;
 const engine = new Engine(GODOT_CONFIG);
 

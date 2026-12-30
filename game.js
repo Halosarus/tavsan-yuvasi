@@ -165,5 +165,8 @@ function isOver({ board, tray }) {
   return true;
 }
 
+// Yılbaşı görünümü: 3 Ocak 2027 gecesi (telefonun saatiyle) kendiliğinden kalkar. Tarih kacis/index.html ve main.gd new_year ile aynı.
+const yilbasi = (now = new Date()) => now < new Date(2027, 0, 4);
+
 if (typeof module !== "undefined")
-  module.exports = { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot, dailyGame, DAILY_PIECES };
+  module.exports = { N, newGame, place, previewMove, spots, isOver, fullLines, kingSpot, dailyGame, DAILY_PIECES, yilbasi };
